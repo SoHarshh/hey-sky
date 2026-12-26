@@ -27,6 +27,7 @@ function run(a) {
                          $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier]);
 }"""
 RESUME, ASK = "Sky, are you there?", "Are you there?"
+RECORD = BUILD / "Sky.log"
 sky = None
 
 
@@ -62,7 +63,14 @@ def say(text):
 def launch(options="voice=on"):
     global sky
     (BUILD / "options.txt").write_text(options)
-    sky = subprocess.Popen([SKY / "Contents/MacOS" / SKY.stem], stderr=subprocess.DEVNULL)
+    sky = subprocess.Popen([SKY / "Contents/MacOS" / SKY.stem], stderr=subprocess.DEVNULL,
+                           env=os.environ | {"SKY_RECORD": str(RECORD)})
+
+
+def record(*parts):
+    """How many lines of the copy's own record hold all of these."""
+    lines = RECORD.read_text().splitlines() if RECORD.exists() else []
+    return sum(all(part in line for part in parts) for line in lines)
 
 
 def open_again():
@@ -127,11 +135,17 @@ end repeat''')
 
 
 def close_sky_by_voice():
+    RECORD.write_text("")
     say("Close Sky")
     until(lambda: not running(), "still open")
     until(lambda: not shows(), "square stayed")
     assert sky.poll() is None, "Sky must keep listening"
     assert count("asked to quit") == 1
+    # The record says what was heard and what was done about it, in order.
+    until(lambda: record("launcher: close done after"), "the record doesn't say the close ended", 10)
+    assert record(": close, passed on") == 1 and record("launcher: close asked") == 1
+    assert record("launcher: asked Skydive to quit, time 1") == 1 and record("launcher: Skydive gone", "s after") == 1
+    assert record("launcher: says: Closing Skydive…") == 1
 
 
 def ordinary_speech_opens_nothing():
@@ -144,11 +158,16 @@ def ordinary_speech_opens_nothing():
 def open_sky_by_voice():
     front = look()[1]
     began = time.time()
+    RECORD.write_text("")
     say("Open Sky")
     until(running, "didn't open")
     print(f"      opened {time.time() - began:.1f} s after the phrase was handed over, including making it")
     until(shows, "no square")
     assert count("launched") == 2 and count("press") == 0
+    until(lambda: record("launcher: open done after") == 1, "the record doesn't say the open ended", 20)
+    assert record("burst ", ": open, passed on") == 1 and record("launcher: open asked") == 1
+    assert record("launcher: Skydive is running") == 1 and record("launcher: voice is on") == 1
+    assert record("pressing") == 0
 
 
 def ordinary_speech_does_nothing():
@@ -213,10 +232,14 @@ def close_and_wait():
 
 
 def pause_asks_the_first_time():
+    RECORD.write_text("")
     launch("voice=on pause=49")
     until(lambda: says("49%"), "no question", 25)
     time.sleep(3)
     assert count("continue") == 0 and count("press") == 0, "answered without asking"
+    # The record says that Sky asked, and not how much of the allowance is left.
+    assert record("launcher: voice is paused") == 1 and record("launcher: says: n% of your weekly limit is left") == 1
+    assert record("49%") == 0, "the record holds the figure"
 
 
 def standing_choice():
@@ -668,6 +691,7 @@ def without_accessibility_asking_again_shows_the_reason_again():
     open_app("ax=0")
     until(shows, "no square")
     time.sleep(1)
+    RECORD.write_text("")
     before = pressed()
     say("Open Sky")
     until(lambda: says("Allow Sky under Accessibility"), "didn't say what it needs", 15)
@@ -681,6 +705,7 @@ def without_accessibility_asking_again_shows_the_reason_again():
         until(shows, f"asked again with “{phrase}”, and the square stayed away", 12)
         until(lambda: says("Accessibility"), "the square came back without the reason", 5)
         assert pressed() == before
+        assert record("asked while an open is under way") == record("launcher: says again: Skydive's voice") >= 1
         square_action("Close")
         until(lambda: not shows(), "still showing")
     say(ASK) # An everyday sentence shows nothing.

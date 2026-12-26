@@ -79,9 +79,9 @@ final class Launcher {
     /// pause. It shows again what that open last said: it may be waiting for the
     /// person, who may have closed the square or not seen it.
     func open(note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
-        if opening == requests { return sayAgain() }
+        if opening == requests { return sayAgain("open") }
         let note = keeping(note)
-        begin(opens: true, done) { try await self.openSkydive(note) }
+        begin("open", opens: true, done) { try await self.openSkydive(note) }
     }
 
     /// What the latest request last said, and how to show it.
@@ -93,15 +93,35 @@ final class Launcher {
         let mine = requests + 1
         return { text in
             if self.requests == mine { self.said = (text, note) }
+            Self.record("says: " + text)
             note(text)
         }
     }
 
+    /// One line in the record, if it is on (Listener.swift). How much of an
+    /// allowance is left is nobody else's business, so figures are left out.
+    private static func record(_ line: String) {
+        Record.add("launcher: " + line.replacing(#/\d+%/#, with: "n%"))
+    }
+
+    private static func seconds(since began: ContinuousClock.Instant) -> String {
+        let passed = (ContinuousClock.now - began).components
+        return String(format: "%.1f s", Double(passed.seconds) + Double(passed.attoseconds) / 1e18)
+    }
+
+    /// For something that happens when no request is under way.
+    private func say(_ text: String) {
+        Self.record("says: " + text)
+        tell(text)
+    }
+
     /// If the person removed Sky from the Accessibility list meanwhile, asking
     /// macOS again puts it back there, switched off.
-    private func sayAgain() {
+    private func sayAgain(_ name: String) {
+        Self.record(name + " asked while an open is under way: nothing new started")
         guard let said else { return }
         if waitsForAccess { _ = mayPress(asking: true) }
+        Self.record("says again: " + said.text)
         said.show(said.text)
     }
 
@@ -113,15 +133,23 @@ final class Launcher {
     /// `ifJustStopped` is for "Are you there?" without Sky's name: an everyday
     /// sentence, which counts only just after voice was seen to stop.
     func resume(ifJustStopped: Bool, note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
+        let name = ifJustStopped ? "ask" : "resume"
         guard let running = skydive.running else {
-            if !ifJustStopped && work == nil { tell(Self.isClosed) }
+            Self.record(name + " asked: Skydive is closed")
+            if !ifJustStopped && work == nil { say(Self.isClosed) }
             return
         }
-        if opening == requests { return ifJustStopped ? () : sayAgain() }
-        guard !(wantsClosed && work != nil), quitAsked?.process != running.processIdentifier,
-              !ifJustStopped || stop.isRecent(at: .now) else { return }
+        if opening == requests {
+            return ifJustStopped ? Self.record("ask asked while an open is under way: nothing done") : sayAgain(name)
+        }
+        guard !(wantsClosed && work != nil), quitAsked?.process != running.processIdentifier else {
+            return Self.record(name + " asked: Skydive is closing or was asked to quit, so nothing done")
+        }
+        guard !ifJustStopped || stop.isRecent(at: .now) else {
+            return Self.record("ask asked: voice wasn't seen to stop in the last \(Int(VoiceStop.lasts)) s, so nothing done")
+        }
         let note = keeping(note)
-        begin(opens: true, done) {
+        begin(name, opens: true, done) {
             try self.checkMac()
             try await self.bringUp(note, mayOpen: false)
         }
@@ -141,17 +169,19 @@ final class Launcher {
     func close(note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
         // Which Skydive "Close Sky" means is settled now, not once earlier work has stopped.
         let now = Date.now, first = skydive.running?.processIdentifier
-        begin(opens: false, done) { try await self.closeSkydive(asked: now, first: first, note) }
+        let note = keeping(note)
+        begin("close", opens: false, done) { try await self.closeSkydive(asked: now, first: first, note) }
     }
 
     /// The action starts once the request before has stopped, so two never act on
     /// Skydive at the same time.
-    private func begin(opens: Bool, _ done: @escaping (Result) -> Void, _ action: @escaping @MainActor () async throws -> Void) {
+    private func begin(_ name: String, opens: Bool, _ done: @escaping (Result) -> Void, _ action: @escaping @MainActor () async throws -> Void) {
         let before = work
         before?.cancel()
         requests += 1
         said = nil
-        let mine = requests
+        let mine = requests, began = ContinuousClock.now
+        Self.record(name + " asked" + (before == nil ? "" : ", in place of the request before"))
         opening = opens ? mine : nil
         wantsClosed = !opens
         work = Task { @MainActor in
@@ -165,6 +195,8 @@ final class Launcher {
                 try await action()
                 result = Result(problem: nil)
             } catch let problem as Problem { result = Result(problem: problem.message) } catch {}
+            Self.record(name + (result == nil ? " gave way to a newer request" : result!.problem == nil ? " done" : " ended")
+                + " after " + Self.seconds(since: began) + (result?.problem.map { ", saying: " + $0 } ?? ""))
             guard requests == mine else { return } // A newer request speaks for itself.
             opening = nil
             work = nil
@@ -222,19 +254,24 @@ final class Launcher {
                 }
             }
             try checkMac()
+            let asked = ContinuousClock.now
             if skydive.running == nil { try launch(skydive.id, "Skydive", inFront: true) } // ChatGPT may have opened it.
             guard try await wait(20, until: { self.skydive.running != nil }) else {
                 throw Problem(message: "Skydive didn't open.")
             }
+            Self.record("Skydive is running " + Self.seconds(since: asked) + " after it was asked for")
             opened = true
         }
 
         // Voice takes a few seconds to connect by itself.
+        let looked = ContinuousClock.now
         var state = try await settle(opened ? 12 : 1)
+        Self.record("voice is \(state.name) " + Self.seconds(since: looked) + " after Sky began to look")
         if state == .off && !mayPress(asking: true) {
             // After an update macOS can show Sky as allowed while the permission
             // belongs to the copy before it. Then there is nothing to switch on.
             note("Skydive's voice is off or paused. Allow Sky under Accessibility to turn it on. If Sky is already on there, remove it (−) and ask again.")
+            Self.record("Accessibility isn't allowed, so Sky can't press Start Voice")
             waitsForAccess = true
             defer { waitsForAccess = false }
             _ = try await wait(300, until: { self.mayPress() || self.voiceIsOn || self.skydive.running == nil })
@@ -265,9 +302,13 @@ final class Launcher {
             if mayGoOn(), let now = self.pause() {
                 guard now.limit == pause.limit, now.left > 0 else { throw leftToPerson }
                 note("\(now.left)% of your \(now.limit) limit is left. Turning voice on…")
-                if let button = pauseButton() { AXUIElementPerformAction(button, kAXPressAction as CFString) }
+                if let button = pauseButton() {
+                    Self.record("pressing Continue")
+                    AXUIElementPerformAction(button, kAXPressAction as CFString)
+                }
             }
             state = try await settle(6)
+            Self.record("voice is \(state.name) after the pause")
         }
         if state == .on { return }
         try checkMac()
@@ -275,6 +316,7 @@ final class Launcher {
             throw Problem(message: "Skydive's menu isn't clear. Look at Skydive.")
         }
         note("Turning voice on…")
+        Self.record("pressing Start Voice")
         guard AXUIElementPerformAction(start, kAXPressAction as CFString) == .success, try await settle(10) == .on else {
             throw Problem(message: "Voice may not be on. Look at Skydive.")
         }
@@ -288,7 +330,10 @@ final class Launcher {
     private struct Pause: Equatable {
         let limit: String, left: Int // "weekly", 49
     }
-    private enum VoiceState: Equatable { case on, off, paused(Pause) }
+    private enum VoiceState: Equatable {
+        case on, off, paused(Pause)
+        var name: String { self == .on ? "on" : self == .off ? "off" : "paused" }
+    }
 
     /// On only once voice has stayed on for 2.5 seconds: Skydive can show it as on
     /// for a moment before it pauses.
@@ -334,7 +379,7 @@ final class Launcher {
             launching -= 1
             // It arrived after the person asked to close, and after Sky stopped
             // watching for it. Sky can't know that it is the one it asked for.
-            if app != nil, wantsClosed, opening == nil, work == nil { tell(Self.openedAfter) }
+            if app != nil, wantsClosed, opening == nil, work == nil { say(Self.openedAfter) }
         }
     }
 
@@ -375,8 +420,10 @@ final class Launcher {
                     running.terminate()
                     asks += 1
                     lastAsk = clock.now
+                    Self.record("asked Skydive to quit, time \(asks)")
                 }
             } else {
+                if closedSince == nil && asks > 0 { Self.record("Skydive gone " + Self.seconds(since: began) + " after “Close Sky”") }
                 closedSince = closedSince ?? clock.now
                 if launching == 0 && clock.now - closedSince! >= .seconds(3) { return }
             }

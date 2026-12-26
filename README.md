@@ -58,7 +58,7 @@ It can show the **7-day limit that your own Codex reports for your ChatGPT accou
 - Only short stretches of sound between pauses are recognized, up to 2.2 seconds. Longer talk is dropped.
 - Nothing you say is saved, logged or sent. Sky saves only where you put the square and the choices you make in its menu.
 - It needs Apple's English speech model. If macOS lists it as installed, Sky asks for nothing. If not, Sky asks macOS to get it from Apple the first time, and says so in the square. Sky downloads nothing else.
-- To find out why a phrase was missed, you can turn on a record with `defaults write local.hey-sky.sky diagnose -bool true`. It is off otherwise. It adds one line to `~/Library/Logs/Sky.log` for each sound Sky tried: the time, its length and loudness, and whether it was a phrase. Never the sound or any words.
+- To find out why a phrase was missed, or what Sky did about one, you can turn on a record with `defaults write local.hey-sky.sky diagnose -bool true`. It is off otherwise. It adds a line to `~/Library/Logs/Sky.log` for each sound Sky tried (the time, its length and loudness, whether it was a phrase and whether it was passed on) and for each thing Sky then did or showed, with any usage figure left out. Never the sound or any words that were heard.
 - It uses the Mac's own microphone, so your headphones keep their sound quality.
 
 ## Good to know

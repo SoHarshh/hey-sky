@@ -23,6 +23,44 @@ import Speech
 /// `ask` is the same without Sky's name, which counts only just after voice stopped.
 enum Phrase: String { case open, close, resume, ask }
 
+// MARK: - The record
+
+/// For finding out why a phrase was missed, or what Sky did about one. Off
+/// unless someone turns it on with
+/// `defaults write local.hey-sky.sky diagnose -bool true`. Then
+/// ~/Library/Logs/Sky.log gets one line for each sound that was tried: the
+/// time, which burst of sound it was from, how long and how loud it was,
+/// whether it was a phrase, and whether it was passed on to be acted on. And
+/// one line for each thing the launcher did and each message it showed, with
+/// any usage figure left out. Never the sound, and never any words that were
+/// heard.
+enum Record {
+    private static let lock = NSLock()
+
+    static func add(_ line: String) {
+        #if TESTING // A test copy keeps its own, where the test says, and nowhere else.
+        guard let place = ProcessInfo.processInfo.environment["SKY_RECORD"] else { return }
+        let file = URL(fileURLWithPath: place)
+        #else
+        guard UserDefaults.standard.bool(forKey: "diagnose"),
+              let folder = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+        let file = folder.appendingPathComponent("Logs/Sky.log")
+        #endif
+        let now = Calendar.current.dateComponents([.hour, .minute, .second, .nanosecond], from: .now)
+        let text = String(format: "%02d:%02d:%02d.%d ", now.hour ?? 0, now.minute ?? 0, now.second ?? 0,
+                          (now.nanosecond ?? 0) / 100_000_000) + line + "\n"
+        lock.withLock { // The listener and the launcher write from different threads.
+            if let log = try? FileHandle(forWritingTo: file) {
+                _ = try? log.seekToEnd()
+                try? log.write(contentsOf: Data(text.utf8))
+                try? log.close()
+            } else {
+                try? Data(text.utf8).write(to: file)
+            }
+        }
+    }
+}
+
 // MARK: - Cutting sound into bursts
 
 struct Bursts {
@@ -54,6 +92,9 @@ struct Bursts {
     private var burst: Take?
     private var sincePause: Take?
     private var number = 0
+    /// Bursts that went on for longer than a phrase could be. From then on only
+    /// what follows a short pause in them is tried. Whoever reads this empties it.
+    var wentOn: [Int] = []
 
     /// What a short pause ended: the sounds to try in turn, which are the burst so
     /// far and what followed the pause before, and which burst they are from.
@@ -95,7 +136,9 @@ struct Bursts {
             return nil
         }
 
+        let wasTooLong = burst!.isTooLong
         burst!.add(frame, quiet: isLoud ? 0 : quiet + 1)
+        if burst!.isTooLong && !wasTooLong { wentOn.append(number) }
         if isLoud && quiet >= Self.pause {
             sincePause = Take(sound: Array(recent.suffix(Self.pause * Self.frame)), frames: 1)
         } else {
@@ -438,7 +481,7 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
 
     /// Runs on `queue`. Drops the microphone and everything heard so far.
     private func forget(_ now: Int) {
-        record("listening started or stopped")
+        Record.add("listening started or stopped")
         listening = false
         watch?.cancel()
         watch = nil
@@ -494,31 +537,12 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
         guard listening else { return }
         let step = silence.look(silentFor: clock().timeIntervalSince(lastSound))
         if step == .reopen || step == .reopenAndSay {
-            record("no sound from the microphone: opening it again")
+            Record.add("no sound from the microphone: opening it again")
             openMicrophone()
         }
         if step == .reopenAndSay { micSilent = true }
         if step == .hearsAgain { micSilent = false }
         tellIfHearingChanged()
-    }
-
-    /// For finding out why a phrase was missed. Off unless someone turns it on with
-    /// `defaults write local.hey-sky.sky diagnose -bool true`. Then each sound that
-    /// was tried adds one line to ~/Library/Logs/Sky.log: the time, how long and
-    /// how loud the sound was, and whether it was a phrase. Never the sound, and
-    /// never any words.
-    private func record(_ line: String) {
-        guard UserDefaults.standard.bool(forKey: "diagnose"),
-              let folder = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
-        let file = folder.appendingPathComponent("Logs/Sky.log")
-        let text = Date.now.formatted(date: .omitted, time: .standard) + " " + line + "\n"
-        if let log = try? FileHandle(forWritingTo: file) {
-            _ = try? log.seekToEnd()
-            try? log.write(contentsOf: Data(text.utf8))
-            try? log.close()
-        } else {
-            try? Data(text.utf8).write(to: file)
-        }
     }
 
     private func makeSession() -> AVCaptureSession? {
@@ -553,6 +577,10 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
     private func take(_ samples: [Int16]) {
         lastSound = clock()
         waiting = (waiting + bursts.add(samples)).suffix(3)
+        for burst in bursts.wentOn {
+            Record.add("burst \(burst): longer than a phrase, so from here only what follows a pause in it is tried")
+        }
+        bursts.wentOn = []
         if !recognizing { recognizeNext() }
     }
 
@@ -560,7 +588,7 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
         guard !waiting.isEmpty else { return }
         if Ear.isFull != deaf { // Recognizers that were given up on are still running.
             deaf.toggle()
-            record(deaf ? "recognizers aren't answering" : "recognizers answer again")
+            Record.add(deaf ? "recognizers aren't answering" : "recognizers answer again")
             tellIfHearingChanged()
         }
         if deaf { return waiting = [] }
@@ -569,16 +597,18 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
         Task {
             let phrase = await recognize(found.sounds)
             queue.async { [self] in
-                record(found.sounds.map { sound in
+                // One burst acts once, however often the phrase is repeated in it.
+                let isRepeat = phrase != nil && acted?.burst == found.burst && acted?.phrase == phrase
+                Record.add("burst \(found.burst): " + found.sounds.map { sound in
                     let peak = sound.reduce(1) { max($0, abs(Int($1))) }
                     return String(format: "%.1f s at %.0f dB", Double(sound.count) / Double(Bursts.rate), 20 * log10(Double(peak) / 32768))
                 }.joined(separator: " and ") + ": " + (phrase?.rawValue ?? "no phrase")
-                    + (began == soundTurn ? "" : ", too late to act"))
+                    + (phrase == nil ? "" : began != soundTurn ? ", too late to act"
+                        : isRepeat ? ", already passed on for this burst" : ", passed on"))
                 guard began == soundTurn else { return } // Listening stopped or started again meanwhile.
                 recognizing = false
                 recognizeNext()
-                // One burst acts once, however often the phrase is repeated in it.
-                guard let phrase, acted?.burst != found.burst || acted?.phrase != phrase else { return }
+                guard let phrase, !isRepeat else { return }
                 acted = (found.burst, phrase)
                 // In the order heard: the main queue runs these one after another.
                 DispatchQueue.main.async {
