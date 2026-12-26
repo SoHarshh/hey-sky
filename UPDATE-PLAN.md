@@ -10,7 +10,7 @@
 
 ```sh
 cd ~/Documents/Skydive/"Hey Sky project"
-sh tests/test_install.sh     # 45 checks in a temporary folder. Touches nothing real.
+sh tests/test_install.sh     # 72 checks in a temporary folder. Touches nothing real.
 sh install.sh --dry-run      # Says what the update would do. Changes nothing.
 sh install.sh                # The update. Double-clicking "Install Sky.command" is the same.
 ```
@@ -38,7 +38,7 @@ Sky can't hear "Open Sky" from step 6 to step 10, a few seconds.
 
 ### Permission prompts to expect
 
-macOS ties permissions to the exact build when an app has no paid certificate. A new build counts as a different app.
+macOS ties permissions to the exact build when no certificate signed it. A new build then counts as a different app. The table is for that case. With a certificate, see the option below.
 
 | | Without the option (default) | With `--reset-permissions` |
 |---|---|---|
@@ -74,15 +74,133 @@ Then say "Open Sky", and "Close Sky" once Skydive is listening. Skydive's listen
 - Run as a file in this folder, `install.sh` always builds here. The address with `OWNER` in it is refused, because that name could be someone else's account.
 - A Sky that was built here is not replaced by a downloaded one, or the other way round, unless `--switch-source` is added.
 
-### An option, not done: a signing identity that stays the same
+### An option, not done: a certificate that stays the same
 
-macOS would keep Sky's permissions across updates if every build were signed by the same identity. Three ways:
+**Nothing here has been done.** No certificate was made. No permission was changed. The steps are for the owner, at a time they choose.
 
-- **A paid Apple Developer membership** (99 US dollars a year). Gives a Developer ID certificate, and would also let the download be notarized.
-- **A free Apple development certificate,** made through Xcode with an Apple account.
-- **A certificate made on this Mac** in Keychain Access, for code signing.
+#### Why an update loses the permissions
 
-Each needs a certificate added to the keychain, one changed line in `widget/build.sh` (`codesign --sign` with that identity instead of `-`), and one last round of permission prompts. None was tried here. The third is not confirmed to work on macOS 26.
+With each permission, macOS keeps a rule for knowing the app again. Apple calls it the designated requirement.
+
+- **Signed ad hoc,** as Sky is now, the rule is "exactly this build". A new build never fits it.
+- **Signed by a certificate,** the rule is "an app with this name, signed by this certificate". Every later build fits it.
+
+This is what macOS holds for Sky today. It was read on 26 December and nothing was changed:
+
+| Permission | What macOS holds | Does the Sky installed now fit? |
+|---|---|---|
+| Microphone | Allowed, for the build whose code hash starts `e1acfb5f`. That is today's build. Written at 13:25, just after the update | Yes. macOS asked again, and Allow wrote a new rule |
+| Accessibility | Allowed, for the build whose code hash starts `5c2148aa`. That is the build before, now in `Sky backups`. Written at 07:18 | **No.** So the switch looks on and does nothing |
+
+`codesign` agrees: tested against the Accessibility rule, the Sky installed now fails and the backup passes.
+
+#### What the build and the installer do now
+
+- `widget/build.sh` signs with a code-signing certificate named **Sky Signing** when your keychain has one. `SKY_IDENTITY` names another, or `-` for none. With none it signs ad hoc, exactly as before.
+- `sh widget/build.sh signer` says who would sign. It builds nothing.
+- A test build, the kind that hears a pretend microphone, is always ad hoc. It can never pass for the real Sky.
+- If the certificate is there but can't sign, the build stops and says so. It does not drop to ad hoc, because that would lose the permissions without a word.
+- `install.sh` says, before it changes anything, how the new copy is signed and whether macOS is expected to ask again. Once the copy is built it checks that against the real thing.
+- Nothing makes a certificate, a keychain or a trust setting. The tests use a pretend keychain and check that.
+
+#### Three kinds of certificate
+
+| | Made on this Mac | Free Apple Development | Developer ID |
+|---|---|---|---|
+| Cost | Free | Free, with an Apple Account | 99 US dollars a year |
+| Needs | Keychain Access | Xcode, signed in. Xcode is on this Mac | Apple Developer Program, in your legal name |
+| Added to the keychain | One certificate and its two keys | One certificate and its key, and Apple's signing authority | The same, plus a saved sign-in for notarizing |
+| Name inside every build | The one you type. Keep it "Sky Signing" | "Apple Development:" and your own name | "Developer ID Application:" and your legal name |
+| Keeps permissions across builds | Expected | Yes, by Apple's account of it | Yes, by Apple's account of it |
+| Lasts | As long as you set. Ask for ten years | About a year, then a new one. Not looked up | Some years. A new one keeps the same rule, which goes by the team and not the certificate |
+| A download for other people | From a browser, opens only after "Open Anyway". Apple says not to ship this way | Not for sharing. Apple won't notarize it | The only one macOS opens without a warning, once notarized |
+| Tried here | No | No | No |
+
+For the second and third, put the certificate's full name in `SKY_IDENTITY`. Developer ID also needs the hardened runtime, a time stamp and notarizing, which the build script does not do yet.
+
+Someone who builds Sky from the source on their own Mac is not affected by your choice. Their build is ad hoc unless they make a certificate of their own.
+
+#### Recommended: the certificate made on this Mac
+
+It is free, needs no account, and puts no name of yours in the app. If Sky is later shared as a download, Developer ID is the one to move to. That move costs one more round of prompts.
+
+**Do it at a time when Skydive is not in use.** The update stops Sky for a few seconds. It also takes the place of removing and adding the Accessibility entry by hand, so that need not be done first.
+
+1. **Make the certificate.** Open Keychain Access. In the menu choose Keychain Access > Certificate Assistant > Create a Certificate.
+   - Name: `Sky Signing`
+   - Identity Type: Self-Signed Root
+   - Certificate Type: Code Signing
+   - Tick "Let me override defaults", then Continue.
+   - Validity Period: `3650` days.
+   - Clear the Email Address, here and under Subject Alternate Name if it is filled in. The name is all it needs.
+   - Leave the rest as it is. Keep it in the login keychain. Create.
+
+   Keychain Access marks the certificate "not trusted". Leave that. Do not set it to Always Trust.
+
+2. **Check it, changing nothing.**
+
+   From the project folder:
+
+   ```sh
+   sh widget/build.sh signer        # expect: Sky Signing
+   security find-certificate -c "Sky Signing" -p | openssl x509 -noout -subject -enddate
+   sh install.sh --dry-run          # expect: This copy is signed by the certificate "Sky Signing".
+   ```
+
+   The second line should show the name and nothing of yours, and a date ten years on. If the first line prints nothing, stop. Nothing has been changed.
+
+3. **Install, and have macOS forget the old entries.**
+
+   ```sh
+   sh install.sh --reset-permissions
+   ```
+
+   This is the one round of prompts:
+   - **The key.** macOS asks for your login password so that `codesign` may use the certificate's key. "Allow" is for this once. "Always Allow" stops it asking at each update, and lets any use of `codesign` on this Mac sign as Sky.
+   - **Microphone,** as Sky opens. Choose Allow.
+   - **Accessibility,** the first time Sky needs it. Turn Sky on.
+
+4. **Confirm the rule changed.**
+
+   ```sh
+   codesign -d -r- ~/Applications/Sky.app
+   ```
+
+   It should name `local.hey-sky.sky` and a certificate. It should not say `cdhash`.
+
+5. **At the next update, confirm the permissions stayed.** `sh install.sh --dry-run` should say macOS "should keep its permissions and not ask again". After the update Sky opens with no microphone prompt, and this prints "Same app":
+
+   ```sh
+   old=$(ls -d ~/Applications/"Sky backups"/Sky\ 2* | tail -1)
+   rule=$(codesign -d -r- "$old" 2>/dev/null | sed 's/^designated => //')
+   codesign --verify -R="$rule" ~/Applications/Sky.app && echo "Same app"
+   ```
+
+   The real proof is that "Open Sky" still starts the voice with no prompt. That is a live test, for an agreed time.
+
+**What happens to today's permissions.** Neither fits a build signed by the certificate. With `--reset-permissions` both are forgotten and asked for once, and the new entries hold the certificate's rule. Without it, macOS asks for the microphone again by itself, but the Accessibility entry stays stale until Sky is taken off the list with the minus button.
+
+**Rolling back** to a copy from before the certificate makes macOS ask again, and so does coming forward after that.
+
+**To undo it.** Delete the certificate named Sky Signing and its two keys in Keychain Access. The next build is ad hoc again and macOS asks again. To skip the certificate once: `SKY_IDENTITY=- sh install.sh`.
+
+**What it risks.**
+
+- Anything that can use the key can sign a program that macOS takes for Sky, with Sky's microphone and Accessibility. The key stays in your login keychain. "Allow" rather than "Always Allow" keeps a prompt in the way.
+- If the certificate runs out, is deleted or is made again, the rule changes and macOS asks once more. A copy of the keychain item is the only backup.
+- Whatever you type into the certificate goes into every build. Keep it to the name.
+
+#### Not verified
+
+- **No certificate was made, so none of the three was tried.** The steps in Keychain Access are Apple's, written from its guide and not followed here. Its panes may be named a little differently on macOS 26.
+- **That macOS 26 keeps permissions for a certificate made on the Mac.** Apple's own account covers certificates it issues. For a self-made one it says only that it serves to tell that two versions came from the same source. Other projects rely on this for Accessibility. Step 5 is the test. If macOS still asks, use the free Apple Development certificate instead.
+- **How the keychain lists such a certificate.** The build looks for the name in `security find-identity -p codesigning`. Step 2 shows at once whether it is found.
+- **Whether signing still works once the certificate has run out.** If not, the build stops and says so.
+- **Whether `tccutil reset` clears the Accessibility entry** without a password. If Sky is still on that list afterwards, remove it with the minus button.
+- **Whether macOS shows its login items notice again** when the signature changes.
+- With a certificate each signing carries its time, so building the same source twice is expected to give two different files. The installer would then replace Sky and add a backup, where an ad hoc build is left alone. Not tried.
+
+Sources: Apple, [TN3127: Inside Code Signing: Requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements); Apple, [Code Signing Guide, "Obtaining a Signing Identity"](https://developer.apple.com/library/archive/documentation/Security/Conceptual/CodeSigningGuide/Procedures/Procedures.html); Apple, [Create self-signed certificates in Keychain Access](https://support.apple.com/guide/keychain-access/create-self-signed-certificates-kyca8916/mac); Apple, [Notarizing macOS software before distribution](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
 
 ### Not verified
 

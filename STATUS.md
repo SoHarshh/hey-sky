@@ -6,14 +6,14 @@
 
 **Waiting for the owner. Nothing below has been done:**
 
-1. **Accessibility for the installed build.** macOS does not count this build as allowed, so "Open Sky" can't turn voice back on in a Skydive that is open with its voice stopped. The entry in System Settings was looked at and not changed. Best done once, for the final build.
+1. **Make the certificate, once** ([UPDATE-PLAN.md](UPDATE-PLAN.md), "the certificate made on this Mac"). About five minutes in Keychain Access. It takes the place of removing and re-adding Sky under Accessibility by hand, and later updates should then keep their permissions. Until a build signed that way is installed and allowed, "Open Sky" can't turn voice back on in a Skydive that is open with its voice stopped.
 2. **Install the final build,** once the three pieces of work below are checked and put together.
 3. **The live voice test** after that, including "Open Sky" with voice stopped.
 4. **Decisions:** whether the figure should refresh every 30 seconds instead of 2 minutes; whether "Keep going past Skydive's pause" should be on; whether and how to publish (see below).
 
 **Being worked on, offline, by three parallel agents started at 14:13. None of it is finished or checked yet:**
 
-- **A:** why permissions don't survive an update, and a signing identity that stays the same. Works in a private copy; delivers a patch.
+- **A:** why permissions don't survive an update, and a signing identity that stays the same. **Finished at 14:37, checked and committed (`156ff72`).** The cause is confirmed: macOS holds Accessibility for the build before this one. The build script now signs with a certificate named "Sky Signing" when the keychain has one, and the installer says whether macOS will ask again. Installer checks: 72 of 72 in a clean copy. **No certificate exists yet, so whether it keeps the permissions on macOS 26 is untried.** To find the cause, that agent read Sky's own two rows in macOS's permission lists, read-only.
 - **B:** phrases that bring voice back ("Sky, you there?"), with tests on sound files. The only writer of the listener, launcher and their tests.
 - **C:** an independent review of how reliably open and close work and what the tests would miss. **Finished at 14:35.** Its findings are below; none is fixed yet.
 
@@ -47,7 +47,7 @@
 | **Usage square** | Switched off until you turn it on. Runs only a Codex program that macOS can verify and that you allowed. Says why when it has no figure | 188 checks with pretend programs and made-up figures. On December 26 Sky's check accepted the downloaded Codex 0.180.0 program without running it (signed by OpenAI OpCo, LLC, team 2DC432GLL2, notarized). **It has not been run, and no real figure has been seen** |
 | **A real figure** | **Not possible yet** | The only Codex on this Mac is stopped by macOS at launch, because its signing certificate was revoked. A real answer has never been seen |
 | Spoken answers, AirPods, phone | Steps written, untested | [EXTRAS.md](EXTRAS.md) |
-| Sharing | Prepared, not published | 49 installer checks, all in a temporary folder |
+| Sharing | Source published on GitHub. No download to install yet | 72 installer checks, all in a temporary folder |
 
 **The first live test, December 26 at 13:50.** Microphone level 27, the built-in microphone, and Skydive not at its pause. The owner did five rounds in about 70 seconds and reported all five working. Sky's record has "open" at 13:50:16, :33, :46, 13:51:01 and :11, and "close" at 13:50:27, :40, :58, 13:51:06 and :23, with the phrases 18 to 28 dB below full loudness. So every phrase the record shows was recognized, and nothing else in those 70 seconds was taken for a phrase. **Not explained:** on two of the closes the owner saw Skydive's voice go off without Skydive quitting, and said "Close Sky" again; the record shows no second "close" for those. Skydive has been seen to take 7 to 16 seconds to quit, and Sky asks again by itself after 5 seconds, so the repeat may not have been needed. The record doesn't time the quit, so this isn't settled.
 
