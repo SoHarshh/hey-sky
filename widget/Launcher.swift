@@ -395,6 +395,12 @@ final class Launcher {
         return found
     }
 
+    /// The programs in Apple's list that would record for Skydive, and the list
+    /// they were found in. Asking every program whether it records took the
+    /// Mac's sound service 15 milliseconds of work each time. So the names are
+    /// asked only when the list changes, and only these are asked whether they record.
+    private var recorders: (among: [AudioObjectID], are: [AudioObjectID]) = ([], [])
+
     /// Apple's public list of programs that use sound. It needs no permission.
     /// When Skydive listens, macOS records for it, so the list names macOS's own
     /// recording service. Another app that records the screen with sound would too.
@@ -419,6 +425,9 @@ final class Launcher {
             guard AudioObjectGetPropertyData(program, &place, 0, nil, &size, &value) == noErr else { return "" }
             return value?.takeRetainedValue() as String? ?? ""
         }
-        return programs.filter(isRecording).map(name).contains { $0.hasPrefix(skydive.id) || $0 == "com.apple.replayd" }
+        if programs != recorders.among {
+            recorders = (programs, programs.filter { [name($0)].contains { $0.hasPrefix(skydive.id) || $0 == "com.apple.replayd" } })
+        }
+        return recorders.are.contains(where: isRecording)
     }
 }
