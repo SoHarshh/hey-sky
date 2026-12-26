@@ -12,6 +12,7 @@
 //   stop=6         6 seconds after opening, voice stops by itself
 //   pause=49       a second after opening, voice stops and a window asks whether
 //                  to continue with 49% left, as Skydive does. It asks every time
+//   pausein=6      the pause comes 6 seconds after opening instead
 
 import AppKit
 
@@ -41,7 +42,8 @@ final class QuietApp: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = main
         log("launched")
         if let left = options.firstMatch(of: #/pause=(\d+)/#)?.1 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.pause("Paused · \(left)% of weekly limit left") }
+            let wait = options.firstMatch(of: #/pausein=(\d+)/#).flatMap { Double($0.1) } ?? 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.pause("Paused · \(left)% of weekly limit left") }
         }
         if let after = options.firstMatch(of: #/stop=(\d+)/#).flatMap({ Double($0.1) }) {
             DispatchQueue.main.asyncAfter(deadline: .now() + after) { self.voice.title = "Start Voice"; self.log("voice stopped") }
@@ -57,6 +59,7 @@ final class QuietApp: NSObject, NSApplicationDelegate {
 
     func pause(_ text: String) {
         voice.title = "Start Voice"
+        log("paused")
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 320, height: 40),
                             styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false)
         let button = NSButton(title: "Continue", target: self, action: #selector(goOn))

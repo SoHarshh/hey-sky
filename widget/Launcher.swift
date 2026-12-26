@@ -131,7 +131,8 @@ final class Launcher {
     /// open that is under way it adds nothing, so it can't answer Skydive's pause:
     /// like "Open Sky" said again, it only shows again what that open last said.
     /// `ifJustStopped` is for "Are you there?" without Sky's name: an everyday
-    /// sentence, which counts only just after voice was seen to stop.
+    /// sentence, which counts only just after voice was seen to stop, and is
+    /// never an answer to Skydive's pause.
     func resume(ifJustStopped: Bool, note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
         let name = ifJustStopped ? "ask" : "resume"
         guard let running = skydive.running else {
@@ -151,7 +152,7 @@ final class Launcher {
         let note = keeping(note)
         begin(name, opens: true, done) {
             try self.checkMac()
-            try await self.bringUp(note, mayOpen: false)
+            try await self.bringUp(note, mayOpen: false, answersPause: !ifJustStopped)
         }
     }
 
@@ -242,7 +243,10 @@ final class Launcher {
     }
 
     /// Opens Skydive if it isn't running and may be opened, and gets its voice on.
-    private func bringUp(_ note: @escaping (String) -> Void, mayOpen: Bool = true) async throws {
+    /// `answersPause` is false for "Are you there?" without Sky's name. That is an
+    /// everyday sentence, so it never goes on past Skydive's pause, not even for
+    /// someone who chose to keep going without being asked.
+    private func bringUp(_ note: @escaping (String) -> Void, mayOpen: Bool = true, answersPause: Bool = true) async throws {
         var opened = false
         if skydive.running == nil {
             guard mayOpen else { return } // It quit meanwhile, and only "Open Sky" opens it.
@@ -288,7 +292,11 @@ final class Launcher {
             // menu. Nothing it hears is an answer: a phrase can be misheard. Until
             // then it waits for the person to press Continue, which brings voice
             // on, or to make that choice.
-            let mayGoOn = { UserDefaults.standard.bool(forKey: Self.alwaysContinueKey) }
+            let chose = { UserDefaults.standard.bool(forKey: Self.alwaysContinueKey) }
+            guard answersPause || !chose() else {
+                throw Problem(message: "\(pause.left)% of your \(pause.limit) limit is left. To keep going, say “Open Sky” or press Continue in Skydive.")
+            }
+            let mayGoOn = { answersPause && chose() }
             if !mayGoOn() {
                 note("\(pause.left)% of your \(pause.limit) limit is left. To keep going, press Continue in Skydive. To never be asked, right-click here.")
                 guard try await wait(300, until: {

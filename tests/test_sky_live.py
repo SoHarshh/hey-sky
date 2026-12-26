@@ -719,6 +719,27 @@ def without_accessibility_asking_again_shows_the_reason_again():
     close_and_wait()
 
 
+def at_the_pause_are_you_there_is_never_an_answer():
+    # The standing choice is on, and the pause comes 6 seconds in, so Sky has
+    # seen voice stop and "Are you there?" counts. It is an everyday sentence:
+    # it must not go on past the pause. "Open Sky" does, for someone who chose that.
+    assert standing_choice() == "1"
+    close_and_wait() # The case before leaves its Skydive open.
+    pauses = count("paused")
+    open_app("voice=on pause=40 pausein=6")
+    until(lambda: count("paused") == pauses + 1, "the pretend Skydive didn't pause", 15)
+    time.sleep(3.5) # Sky looks every 2 seconds, give or take one.
+    before = pressed()
+    say(ASK)
+    until(lambda: says("say “Open Sky”"), "didn't say how to keep going", 15)
+    time.sleep(5)
+    assert pressed() == before, "an everyday sentence went on past the pause"
+    say("Open Sky")
+    until(lambda: count("continue") == before[1] + 1, "“Open Sky” didn't go on", 25)
+    time.sleep(4)
+    assert pressed() == (before[0], before[1] + 1, before[2])
+
+
 CASES = {
     "pause": [pause_asks_the_first_time, nothing_sky_hears_or_sees_is_an_answer, pressing_continue_is_the_answer,
               asks_again_every_time, quitting_skydive_is_not_an_answer,
@@ -733,7 +754,8 @@ CASES = {
     "resume": [starts_closed, resume_with_skydive_closed_opens_nothing, resume_turns_voice_on_once,
                resume_with_voice_on_does_nothing, a_resume_never_undoes_a_newer_close,
                are_you_there_counts_only_just_after_voice_stopped, at_the_pause_a_resume_is_not_an_answer,
-               at_the_pause_a_resume_continues_only_with_the_standing_choice],
+               at_the_pause_a_resume_continues_only_with_the_standing_choice,
+               at_the_pause_are_you_there_is_never_an_answer],
     "again": [starts_closed, a_second_open_during_startup_presses_nothing,
               close_said_again_while_skydive_is_slow_to_quit, voice_goes_off_but_skydive_stays_open_then_open_sky,
               without_accessibility_asking_again_shows_the_reason_again,
