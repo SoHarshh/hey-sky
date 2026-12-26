@@ -1,6 +1,6 @@
-// Sky only: opens Skydive with voice on, gets voice back on, and quits it.
+// Sky only: opens Skydive with voice on, and quits it.
 //
-// All look before they act, and none is a switch, so asking twice is
+// Both look before they act, and neither is a switch, so asking twice is
 // harmless. The newest request wins. Nothing here ever forces Skydive to quit.
 //
 // Opening and quitting need no permission, and Skydive starts voice by itself.
@@ -54,9 +54,6 @@ final class Launcher {
     var tell: (String) -> Void = { _ in }
     private static let openedAfter = "Skydive opened after “Close Sky”. Say it again to quit it."
     private static let mayStillClose = "Skydive was asked to quit and may still close. If it does, say “Open Sky” again."
-    private static let isClosed = "Skydive is closed. Say “Open Sky” to open it."
-    /// When Skydive's voice was last seen to stop.
-    private var stop = VoiceStop()
     /// How long a Skydive that was asked to quit is given to go.
     private static let quitTime = 25.0
 
@@ -123,48 +120,6 @@ final class Launcher {
         if waitsForAccess { _ = mayPress(asking: true) }
         Self.record("says again: " + said.text)
         said.show(said.text)
-    }
-
-    /// "Sky, are you there?": gets voice on in the Skydive that is running, as
-    /// "Open Sky" would, and does nothing else. It opens nothing. It leaves alone
-    /// a Skydive that Sky asked to quit, so it can't undo "Close Sky". And to an
-    /// open that is under way it adds nothing, so it can't answer Skydive's pause:
-    /// like "Open Sky" said again, it only shows again what that open last said.
-    /// `ifJustStopped` is for "Are you there?" without Sky's name: an everyday
-    /// sentence, which counts only just after voice was seen to stop, and is
-    /// never an answer to Skydive's pause.
-    func resume(ifJustStopped: Bool, note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
-        let name = ifJustStopped ? "ask" : "resume"
-        guard let running = skydive.running else {
-            Self.record(name + " asked: Skydive is closed")
-            if !ifJustStopped && work == nil { say(Self.isClosed) }
-            return
-        }
-        if opening == requests {
-            return ifJustStopped ? Self.record("ask asked while an open is under way: nothing done") : sayAgain(name)
-        }
-        guard !(wantsClosed && work != nil), quitAsked?.process != running.processIdentifier else {
-            return Self.record(name + " asked: Skydive is closing or was asked to quit, so nothing done")
-        }
-        guard !ifJustStopped || stop.isRecent(at: .now) else {
-            return Self.record("ask asked: voice wasn't seen to stop in the last \(Int(VoiceStop.lasts)) s, so nothing done")
-        }
-        let note = keeping(note)
-        begin(name, opens: true, done) {
-            try self.checkMac()
-            try await self.bringUp(note, mayOpen: false, answersPause: !ifJustStopped)
-        }
-    }
-
-    /// Called every 2 seconds. Only Apple's list of programs that use sound is
-    /// looked at, which costs little and needs no permission. Skydive itself isn't
-    /// asked this often: if it hung, each question would hold Sky up.
-    func look() {
-        var isOn = skydive.running == nil ? nil : usesMicrophone
-        #if TESTING // The pretend Skydive uses no microphone, so its menu is read.
-        if isOn != nil { isOn = voiceIsOn }
-        #endif
-        stop.look(voiceOn: isOn, at: .now)
     }
 
     func close(note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
@@ -242,14 +197,10 @@ final class Launcher {
         }
     }
 
-    /// Opens Skydive if it isn't running and may be opened, and gets its voice on.
-    /// `answersPause` is false for "Are you there?" without Sky's name. That is an
-    /// everyday sentence, so it never goes on past Skydive's pause, not even for
-    /// someone who chose to keep going without being asked.
-    private func bringUp(_ note: @escaping (String) -> Void, mayOpen: Bool = true, answersPause: Bool = true) async throws {
+    /// Opens Skydive if it isn't running, and gets its voice on.
+    private func bringUp(_ note: @escaping (String) -> Void) async throws {
         var opened = false
         if skydive.running == nil {
-            guard mayOpen else { return } // It quit meanwhile, and only "Open Sky" opens it.
             note("Opening Skydive…")
             if chat.running?.isFinishedLaunching != true {
                 try launch(chat.id, "ChatGPT", inFront: false)
@@ -292,11 +243,7 @@ final class Launcher {
             // menu. Nothing it hears is an answer: a phrase can be misheard. Until
             // then it waits for the person to press Continue, which brings voice
             // on, or to make that choice.
-            let chose = { UserDefaults.standard.bool(forKey: Self.alwaysContinueKey) }
-            guard answersPause || !chose() else {
-                throw Problem(message: "\(pause.left)% of your \(pause.limit) limit is left. To keep going, say “Open Sky” or press Continue in Skydive.")
-            }
-            let mayGoOn = { answersPause && chose() }
+            let mayGoOn = { UserDefaults.standard.bool(forKey: Self.alwaysContinueKey) }
             if !mayGoOn() {
                 note("\(pause.left)% of your \(pause.limit) limit is left. To keep going, press Continue in Skydive. To never be asked, right-click here.")
                 guard try await wait(300, until: {
@@ -526,12 +473,6 @@ final class Launcher {
         return found
     }
 
-    /// The programs in Apple's list that would record for Skydive, and the list
-    /// they were found in. Asking every program whether it records took the
-    /// Mac's sound service 15 milliseconds of work each time. So the names are
-    /// asked only when the list changes, and only these are asked whether they record.
-    private var recorders: (among: [AudioObjectID], are: [AudioObjectID]) = ([], [])
-
     /// Apple's public list of programs that use sound. It needs no permission.
     /// When Skydive listens, macOS records for it, so the list names macOS's own
     /// recording service. Another app that records the screen with sound would too.
@@ -556,9 +497,6 @@ final class Launcher {
             guard AudioObjectGetPropertyData(program, &place, 0, nil, &size, &value) == noErr else { return "" }
             return value?.takeRetainedValue() as String? ?? ""
         }
-        if programs != recorders.among {
-            recorders = (programs, programs.filter { [name($0)].contains { $0.hasPrefix(skydive.id) || $0 == "com.apple.replayd" } })
-        }
-        return recorders.are.contains(where: isRecording)
+        return programs.filter(isRecording).map(name).contains { $0.hasPrefix(skydive.id) || $0 == "com.apple.replayd" }
     }
 }

@@ -25,8 +25,6 @@
 //     both <path>      the microphone stops and the recognizers hang, overlapping, in
 //                      both orders. Then a change of hearing that is on its way when
 //                      listening stops. Answers with everything the listener did
-//     gate             the rule for "Are you there?" without Sky's name, with a pretend
-//                      clock. Answers with whether it would count at each moment asked
 //     cancel <path>    recognizes a long file to the end, then gives up on it at
 //                      once. Answers with the seconds each took, the second until
 //                      Apple's recognizer had really stopped
@@ -39,7 +37,7 @@ func samples(_ path: String) throws -> [Int16] {
 final class Acted: @unchecked Sendable {
     private let lock = NSLock()
     private var all: [String] = []
-    func add(_ phrase: Phrase) { note(phrase.rawValue) }
+    func add(_ phrase: Phrase) { note(phrase == .open ? "open" : "close") }
     func note(_ word: String) { lock.withLock { all.append(word) } }
     var list: String { lock.withLock { all.joined(separator: ",") } }
     var count: Int { lock.withLock { all.count } }
@@ -282,25 +280,6 @@ while let line = readLine() {
         try await after(1) { listener.stop(); listener.start(); listener.stop() } // mic-opened, and nothing to clear
         try await after(0) {}
         print(did.list, late ? "| NOT-AS-TIMED" : "")
-    case "gate":
-        // Time passes only when this says so. Each look is what the app does every 2 seconds.
-        var stop = VoiceStop(), now = Date(timeIntervalSince1970: 0), counts: [String] = []
-        func look(after seconds: Double, _ voiceOn: Bool?) { now += seconds; stop.look(voiceOn: voiceOn, at: now) }
-        func ask(after seconds: Double) { now += seconds; counts.append(stop.isRecent(at: now) ? "yes" : "no") }
-        ask(after: 0)                                          // no: nothing seen yet
-        look(after: 2, false); ask(after: 0)                   // no: off, and never seen on
-        look(after: 2, true); ask(after: 0)                    // no: voice is on
-        look(after: 2, false); ask(after: 0)                   // yes: it has just stopped
-        look(after: 2, false); ask(after: 87.9)                // yes: 89.9 seconds after, and looking again changed nothing
-        ask(after: 0.2)                                        // no: 90.1 seconds after
-        look(after: 0, true); look(after: 2, false); ask(after: 30) // yes: it stopped again
-        look(after: 0, true); ask(after: 0)                    // no: it is back on
-        look(after: 2, false); look(after: 2, nil); ask(after: 0) // no: Skydive quit
-        look(after: 2, false); ask(after: 0)                   // no: another Skydive, never seen on
-        look(after: 2, true); look(after: 60, false); ask(after: 0) // no: not looked at for a minute, as after sleep
-        look(after: 2, true); look(after: 10, false); ask(after: 0) // yes: seen on 10 seconds before
-        now -= 5; ask(after: 0)                                // no: the clock went back
-        print(counts.joined(separator: " "))
     case "cancel":
         let sound = try samples(words[1])
         _ = await Ear.phrase(in: [sound], within: 120) // The first use also loads the model.
@@ -318,7 +297,7 @@ while let line = readLine() {
         for at in stride(from: 0, to: all.count, by: 512) { // The size a microphone sends.
             for found in bursts.add(Array(all[at..<min(at + 512, all.count)])) {
                 count += 1
-                if let phrase = await Ear.phrase(in: found.sounds) { heard.append(phrase.rawValue) }
+                if let phrase = await Ear.phrase(in: found.sounds) { heard.append(phrase == .open ? "open" : "close") }
             }
         }
         print("\(count) \(heard.joined(separator: ","))")

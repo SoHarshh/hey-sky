@@ -19,18 +19,6 @@ PAUSED3 = [["I think", "the store is close by"], ["wait", "close the laptop"], [
            ["okay then", "close it"], ["you know", "the sky opened up"], ["let me", "open this guy's email"],
            ["we walked", "under a wide open sky"], ["turn left", "close to the sign"], ["no no", "hold on a second"],
            ["yes", "okay the sky looks clear"], ["well", "open your eyes"], ["right", "close your eyes"], ["and", "those skies"]]
-# Near "Sky, are you there?" and "Are you there?". Written before anything was recorded for those phrases, and
-# not used to choose them. An "ask" from a clip that has "are you there" in it after a pause is the sentence itself.
-NEAR_THERE = ["The sky was red over there", "Skype, are you there", "Is anyone listening to the radio",
-              "Were you there", "Why is the sky there", "Skylar, you there", "Scott, are you there",
-              "See you over there", "Sky, you dare", "Are you there on Friday", "Is someone using this",
-              "Hello and welcome", "Yellow", "Hello darkness", "Are you nearly there", "Sky and sea are there",
-              "Hi there", "Right there", "Is anyone else coming", "You there in the back", "Are you awake",
-              "Anyone can go there", "Hey guys, you there", "Is something there"]
-PAUSED_THERE = [["oh", "are you there already"], ["listen", "is anyone there who can drive"],
-                ["the sky", "is there a storm coming"], ["hello", "good to see you"], ["hmm", "you there by noon"],
-                ["and then", "someone was there"], ["okay", "is someone there with you"], ["sky", "sea and sand"],
-                ["hello", "can I help you"], ["they asked", "are you still there next week"]]
 SHORT = """yes|no|no thanks|okay|okay cool|sure|go ahead|thank you|thanks a lot|sounds good|not now|maybe later|one second|hold on|never mind|
 that's fine|got it|I see|oh nice|really|are you sure|what time is it|how's the weather|read that again|say that again|slow down|speed up|
 go back|next one|skip this|stop there|keep going|start over|try again|that's wrong|that's right|make it shorter|make it longer|
