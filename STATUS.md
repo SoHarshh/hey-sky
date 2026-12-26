@@ -25,7 +25,7 @@
 - **Seen in the process list:** ChatGPT started at 13:50:16, the second of the first "open" line. Skydive was not running at 13:57. A new Skydive started at 14:03:32, the second of an "open" line.
 - **Failed:** at 14:07, "Open Sky" with Skydive open and its voice stopped. Sky recognized it four times and could not act, for want of Accessibility.
 
-**Publishing:** not done. There is no git repository and no GitHub page. The owner asked for a public repository; the account, the proposed name and the list of files to include and leave out are with the owner for a yes first. No license has been chosen.
+**Published:** [github.com/SoHarshh/hey-sky](https://github.com/SoHarshh/hey-sky), public, MIT license, since December 26 at 14:40. The first ten commits, ending at `3aada93`, are the source of the build installed that day, as it stood before the three pieces of work above began. Each later change gets its own commit. Left out on purpose: built programs (`build/`, `standin/build/`) and the owner's setup log. There is no release to download yet, so the one-line install in the README doesn't work; cloning and `Install Sky.command` does.
 
 | Part | State | Evidence |
 |---|---|---|
