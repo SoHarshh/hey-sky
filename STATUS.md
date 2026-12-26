@@ -1,48 +1,62 @@
 # Status, December 26, 2026
 
-## Handoff, December 26 at 14:20
+## Handoff, December 26 at 17:10
 
-**Installed and running:** the new Sky build (13:23), with its record switched on. The Codex 0.180.0 program is at `~/.local/bin/codex` and the figure is switched on.
+**Installed and running:** Sky 0.3, signed by the certificate "Sky Signing", installed at 16:48 from commit `bea5f55`. Its record is switched on. Skydive is closed. The Codex 0.180.0 program is at `~/.local/bin/codex` and the figure is switched on, as before.
 
-**Waiting for the owner. Nothing below has been done:**
+**For the owner. This is the live test, and it needs you:**
 
-1. **Make the certificate, once** ([UPDATE-PLAN.md](UPDATE-PLAN.md), "the certificate made on this Mac"). About five minutes in Keychain Access. It takes the place of removing and re-adding Sky under Accessibility by hand, and later updates should then keep their permissions. Until a build signed that way is installed and allowed, "Open Sky" can't turn voice back on in a Skydive that is open with its voice stopped.
-2. **Install the final build,** once the three pieces of work below are checked and put together.
-3. **The live voice test** after that, including "Open Sky" with voice stopped.
-4. **Decisions:** whether the figure should refresh every 30 seconds instead of 2 minutes; whether "Keep going past Skydive's pause" should be on; whether and how to publish (see below).
+1. Say "Open Sky". Then stop Skydive's voice from its Session menu.
+2. Say "Sky, are you there?". The square says it needs Accessibility and macOS asks: turn Sky on. Voice should then come back by itself. This is the case that failed at 14:07.
+3. Stop voice again and say "Are you there?" within 90 seconds. Voice should come back. If nothing happens, Sky did not notice the real Skydive's voice stopping, which has never been tried; "Sky, are you there?" and "Open Sky" still work.
+4. Say "Close Sky".
+5. **Decisions:** whether the figure should refresh every 30 seconds instead of 2 minutes; whether "Keep going past Skydive's pause" should be on; whether to accept "Sky, you there?" knowing it was taken for "Sky, you dare" in tests; whether to publish a download so the one-line install works.
 
-**Being worked on, offline, by three parallel agents started at 14:13. None of it is finished or checked yet:**
+**What changed this afternoon, each as its own commit:**
 
-- **A:** why permissions don't survive an update, and a signing identity that stays the same. **Finished at 14:37, checked and committed (`156ff72`).** The cause is confirmed: macOS holds Accessibility for the build before this one. The build script now signs with a certificate named "Sky Signing" when the keychain has one, and the installer says whether macOS will ask again. Installer checks: 72 of 72 in a clean copy. **No certificate exists yet, so whether it keeps the permissions on macOS 26 is untried.** To find the cause, that agent read Sky's own two rows in macOS's permission lists, read-only.
-- **B:** phrases that bring voice back ("Sky, you there?"), with tests on sound files. The only writer of the listener, launcher and their tests.
-- **C:** an independent review of how reliably open and close work and what the tests would miss. **Finished at 14:35.** Its findings are below; none is fixed yet.
+| Commit | What |
+|---|---|
+| `8b6cc69` | Sky asks the Mac's sound service far less often |
+| `1b97c0f` | "Sky, are you there?" and five more phrases that turn voice back on in an open Skydive |
+| `c772145`, `6f437af` | Tests for two things no test covered: a repeated "Open Sky" during startup, and a Skydive that turns voice off but stays open when asked to quit |
+| `d34ab43` | A repeated "Open Sky" during a wait shows the reason again, and brings a closed square back |
+| `aec5b83` | The Accessibility message says what to do if Sky is already listed |
+| `ac9930b` | A minimized square opens to show a message, and shrinks again afterwards |
+| `eaa8fd9` | The record says what Sky did about a phrase, with any usage figure left out |
+| `609e899` | A phrase without Sky's name never goes on past Skydive's pause |
+| `442a501`, `8f6c778`, `bea5f55`, `3fd9b8e` | Wording, the README, version 0.3, and the record of the certificate |
 
-**What the review found, most serious first.** I checked the first, third and fifth against the source myself; the review confirmed the first four with a pretend Skydive.
+**The certificate.** Made at 16:28 from the command line, at the owner's request ([UPDATE-PLAN.md](UPDATE-PLAN.md) has the commands). Two signed builds were installed. The first, at 16:29, had Sky's old permissions reset and the microphone allowed again. The second, at 16:48, is a different build and went in with nothing reset: `codesign` judged it the same app by the first one's rule, and Sky was listening less than a second after it opened. **So the microphone permission survived an update. Accessibility has not been allowed for a signed build yet, so that half is untried.** The second signing waited about ten minutes at macOS's request for the login password until the owner answered it.
 
-1. **Without Accessibility, "Open Sky" cannot turn voice on in a Skydive that stays open,** and every repeat is dropped without a word for up to 5 minutes. This is what happened at 14:07. It is certain after every update of a build like this one until that build is allowed, and also when Skydive pauses. No test reached this path, because the test copy borrows the tester's permission. Way round until fixed, from the code and untested: "Close Sky", wait, "Open Sky".
-2. **A Skydive that turns its voice off but takes its time to quit:** saying "Close Sky" again is harmless. Saying "Open Sky" in that state waits out the 25 seconds before voice comes back.
-3. **A minimized square shows no message at all.**
-4. **No test would notice if the rule "a repeat is ignored while an open is under way" were removed.** Without it, a repeat pressed Start Voice too early in the review's run.
-5. **Sky's record can't answer the questions asked of it:** a line doesn't say whether it acted, and nothing is written about opening, quitting or what the square showed.
+**Live on the signed builds, by a computer voice through the Mac's speakers.** Not a person's voice, and one try each:
 
-**Fixes queued, none applied:** show the reason again on a repeated "Open Sky"; bring back a minimized square for a message; write what Sky did to the record; make the pretend Skydive turn its voice off before quitting, as the real one does; and tests for each. They touch the files stream B is writing, so they wait for B.
+| When | Said | What Sky's record and the process list show |
+|---|---|---|
+| 16:31:13 | "Open Sky" | Taken for "open" at 16:31:15. Skydive running 0.2 s later, voice on 9.5 s after that |
+| 16:31:49 | "Close Sky" | Taken for "close" at 16:31:51. Skydive gone 0.2 s after it was asked to quit |
+| 16:48:42 | "Open Sky", 6 s after the update | Taken for "open" at 16:48:45. Voice on 9.4 s later |
+| 16:49:21 | "Close Sky" | Skydive gone 0.4 s after it was asked to quit |
 
-**One thing a review agent did that it should not have:** it read macOS's own log once, for the permission service between 14:03 and 14:12, to confirm when macOS showed its Accessibility warning (14:07:15). The standing rule was to stay out of system logs, and my instructions to that agent left the rule out. It kept that one time and deleted the rest.
+**Not tried live at all:** the phrases that turn voice back on; "Open Sky" with Skydive open and its voice stopped; the Accessibility request and its new wording; whether Sky notices the real Skydive's voice stopping; a minimized square; any of it with a person's voice on this build.
 
-**Live use so far, by source:**
+**What the 14:35 review found, and what was done about each:**
 
-- **The owner's report:** five rounds of "Open Sky" and "Close Sky" at 13:50 all worked; on two closes Skydive's voice went off before it quit and they said "Close Sky" again.
-- **Skydive's report (the assistant working with the owner):** one close and reopen at 14:03 worked.
-- **Sky's record:** 5 "open" and 5 "close" lines at 13:50 to 13:51, one "close" and two "open" lines at 14:03, four "open" lines at 14:07. These show what Sky recognized, not that Skydive did anything.
-- **Seen in the process list:** ChatGPT started at 13:50:16, the second of the first "open" line. Skydive was not running at 13:57. A new Skydive started at 14:03:32, the second of an "open" line.
-- **Failed:** at 14:07 and again at 14:09, "Open Sky" with Skydive open and its voice stopped. Sky recognized it seven times in all and could not act, for want of Accessibility.
+1. **Without Accessibility, a repeated "Open Sky" was dropped without a word for up to 5 minutes.** Fixed in `d34ab43` and `aec5b83`, with a test copy that acts as if Accessibility weren't allowed. The cause of the stale permission is dealt with by the certificate.
+2. **A Skydive that turns its voice off but is slow to quit.** No change to Sky was needed; two cases now cover it (`6f437af`). "Open Sky" in that state still waits out the 25 seconds before voice comes back.
+3. **A minimized square showed no message.** Fixed in `ac9930b`.
+4. **No test pinned "a repeat is ignored while an open is under way".** Now one does (`c772145`): with the rule removed it fails.
+5. **The record couldn't say what Sky did.** Fixed in `eaa8fd9`.
+
+**Two things agents did that they should not have,** both read-only, both already told to the owner: one read macOS's own log once, for the permission service between 14:03 and 14:12, and kept one time from it (14:07:15). Another read Sky's own two rows in macOS's permission lists to find why Accessibility did nothing. The standing rule was to stay out of system logs and private data, and my instructions to those agents left it out.
+
+**Earlier live use, on the unsigned build of 13:23:** the owner reported five rounds of "Open Sky" and "Close Sky" working at 13:50, with two closes said twice. One close and reopen worked at 14:03. "Open Sky" with Skydive open and its voice stopped failed at 14:07 and 14:09, for want of Accessibility.
 
 **Published:** [github.com/SoHarshh/hey-sky](https://github.com/SoHarshh/hey-sky), public, MIT license, since December 26 at 14:40. The first ten commits, ending at `3aada93`, are the source of the build installed that day, as it stood before the three pieces of work above began. Each later change gets its own commit. Left out on purpose: built programs (`build/`, `standin/build/`) and the owner's setup log. There is no release to download yet, so the one-line install in the README doesn't work; cloning and `Install Sky.command` does.
 
 | Part | State | Evidence |
 |---|---|---|
 | **Your current setup:** "Open Sky" through Voice Control and Shortcuts | Unchanged. Voice Control is off | Worked on December 25 |
-| **Sky on this Mac** | **The new build, installed December 26 at 13:23.** The December 25 build is kept in `Sky backups` | Installed by the owner's go-ahead |
+| **Sky on this Mac** | **Version 0.3, signed by "Sky Signing", installed December 26 at 16:48.** The builds before it are kept in `Sky backups` | Installed at the owner's request |
 | **Sky, new build, with a real voice** | **Five rounds of "Open Sky" and "Close Sky" worked,** December 26 at 13:50. Twice Skydive's voice went off before it quit, and the owner said "Close Sky" again | Reported by the owner. Sky's record shows 5 opens and 5 closes, each recognized once, in turn. One short test, one voice, one room |
 | **Usage square** | Switched off until you turn it on. Runs only a Codex program that macOS can verify and that you allowed. Says why when it has no figure | 188 checks with pretend programs and made-up figures. On December 26 Sky's check accepted the downloaded Codex 0.180.0 program without running it (signed by OpenAI OpCo, LLC, team 2DC432GLL2, notarized). **It has not been run, and no real figure has been seen** |
 | **A real figure** | **Not possible yet** | The only Codex on this Mac is stopped by macOS at launch, because its signing certificate was revoked. A real answer has never been seen |
@@ -99,7 +113,7 @@ I don't know the cause. What I can show:
 
 ## How well Sky hears, new build
 
-**Every figure here is from computer voices in sound files.** No microphone, no room, no person. Computer voices are clearer than people, so these figures can show the code getting worse, and can't show how well it will hear you. All are from the last full run, December 26 at 12:37.
+**Every figure here is from computer voices in sound files.** No microphone, no room, no person. Computer voices are clearer than people, so these figures can show the code getting worse, and can't show how well it will hear you. All are from the last full run, December 26 from 16:28 to 17:06, on commit `609e899`. The figures for "Open Sky" and "Close Sky" are the same as in the 12:37 run, clip for clip.
 
 Three sets:
 
@@ -111,7 +125,9 @@ Three sets:
 |---|---|---|---|
 | **"Open Sky"** | 19, 20, 20 of 20 | 8, 8, 8 of 9 | 28, 27 of 29 |
 | **"Close Sky"** | 20, 19, 18 of 20 | 8, 9, 7 of 9 | 28, 23 of 29 |
-| "Hey Sky" | 18, 19, 13 of 20 | 7, 6, 2 of 9 | 24, 18 of 29 |
+| "Hey Sky" | 18, 19, 12 of 20 | 7, 6, 2 of 9 | 24, 18 of 29 |
+
+"Hey Sky" in a noisy room was 13 of 20 at 12:37. The one clip that changed gave the same answer 15 times out of 15 with the old code and with the new, so this is one run differing from another, not the code.
 
 | With other sound, 8 voices of each of the first two sets | Before, "Open" and "Close" | Now, "Open Sky" | Now, "Close Sky" |
 |---|---|---|---|
@@ -138,6 +154,37 @@ Three sets:
 | Ordinary talk of about 25 seconds, 24 | | | 0 |
 
 So in these tests the false triggers came from near-phrases said by themselves, and none from 414 clips of ordinary talk. A person's ordinary talk may behave differently. **A false "Close Sky" quits Skydive, and a false "Open Sky" opens it and starts using allowance.** Anyone nearby, a recording, or Skydive's own voice can also trigger Sky. There is no check of who is speaking.
+
+### The phrases that turn voice back on
+
+Added in the afternoon. **The rule was written down and frozen at 14:36, before any result on the second or third set was looked at,** and nothing was loosened afterwards. Both recognizers must write the phrase word for word. Three forms failed the frozen criteria and were removed: "Sky, you there?" (taken for it: "Sky, you dare", twice), "Are you there, Sky?" and "You there?" (both heard in under half the clips). "Hello?" was left out earlier, on the adjusted-on set: it fired on ordinary greetings.
+
+| Said alone | Adjusted-on: clear, quiet, noisy, of 20 | Second: clear, quiet, noisy, of 9 | Third: slow, fast, of 29 |
+|---|---|---|---|
+| **"Sky, are you there?"** | 17, 16, 13 | 7, 7, 4 | 27, 22 |
+| "Sky, are you still there?" | 15, 14, 13 | 5, 7, 6 | 23, 13 |
+| "Are you there?" | 17, 19, 17 | 5, 8, 6 | 26, 25 |
+| "Are you still there?" | 17, 18, 16 | 4, 6, 4 | 25, 17 |
+| "Is someone there?" | 17, 16, 11 | 7, 5, 1 | 24, 16 |
+| "Is anyone there?" | 16, 19, 18 | 5, 7, 6 | 24, 23 |
+
+- **These are heard less often than "Open Sky",** which also turns voice back on.
+- **When the name was missed, the phrase was often still heard as the one without it:** 13 more clips for "Sky, are you there?" and 12 more for "Sky, are you still there?" across the three sets. Those count only in the 90 seconds after voice stops.
+- **"Is someone there?" is unreliable on the second set:** 13 of 27 in this run, 12 in the run before it, 16 in the run the rule was scored on. The criterion was at least half.
+- **With other sound, 8 voices:** "Sky, are you there?" was heard 8 of 8 on the adjusted-on voices and 6 or 7 of 8 on the second set when someone speaks soon after it, after "okay", and said twice. Straight after other talk it was 3 and 4 of 8 with the name, because the comma is a pause and the name falls before it. Spoken over someone: 0 of 8.
+
+**False triggers of these phrases, when none was said:**
+
+| | Adjusted-on | Second | Third |
+|---|---|---|---|
+| Taken for the phrase with Sky's name | 0 | 0 | 0 |
+| Sentences close to "are you there", said alone, 96 each, taken for the phrase without the name | 6: "Guys, are you there" 4 times, "Skyler, are you there" twice | 0 | 3: "Skype, are you there" twice, "Scott, are you there" |
+| The same after a pause in talk, 60, 50 and 50 | 5: "I looked at the sky / are you there" | 0 | 0 |
+| Every other clip with no phrase in it | 0 | 0 | 0 |
+
+So nothing was taken for "Sky, are you there?", and the phrase without the name fired only on clips that have "are you there" in them after a pause. That is why it counts only for 90 seconds after voice stops, and never as an answer to Skydive's pause.
+
+**Not tested:** any of this with a person, a microphone or the real Skydive. Whether Sky notices the real Skydive's voice stopping, which opens the 90 seconds, has never been tried.
 
 ### The afternoon's change to "Close Sky", and what it cost
 
@@ -203,7 +250,7 @@ In one of these tests, Start stopped with "Skydive's state isn't clear". Later r
 
 ## Next, in this order
 
-Nothing below has been done. Each step is the owner's to approve.
+**Steps 1 and 2 were done on December 26; the handoff at the top has what is left.** Kept as the record of what was planned.
 
 1. **Install the new build:** [UPDATE-PLAN.md](UPDATE-PLAN.md), part A. Do it when Skydive isn't in use: `sh install.sh --dry-run` first, which changes nothing, then `sh install.sh`. macOS asks for the microphone again, and Accessibility has to be given again.
 2. **Test with a real voice, about 5 minutes,** with the record of what Sky heard turned on (see Privacy in the [README](README.md)). Say "Open Sky"; once Skydive is listening, say "Close Sky" once and wait 5 seconds. Five rounds. The record then shows, for each try, whether Sky caught a sound and whether it took it for a phrase.
@@ -251,7 +298,7 @@ Nothing below has been done. Each step is the owner's to approve.
 
 ## Running the tests
 
-None of these uses the real Skydive. The first three need Accessibility for the app that runs them. Each takes about a minute.
+None of these uses the real Skydive. The first three need Accessibility for the app that runs them. Most take a minute or two; the `order`, `resume` and `again` sets take about five, and the three hearing sets five to eight.
 
 ```bash
 python3 -B tests/test_stop.py
@@ -271,6 +318,14 @@ python3 -B tests/test_sky_live.py pause
 
 ```bash
 python3 -B tests/test_sky_live.py order
+```
+
+```bash
+python3 -B tests/test_sky_live.py resume
+```
+
+```bash
+python3 -B tests/test_sky_live.py again
 ```
 
 ```bash

@@ -1,0 +1,452 @@
+Every offline check, run on an export of commit 609e899, December 26, 2026.
+Each "exit" line is that command's own exit status, taken directly.
+
+Run began: 2026-12-26 16:28:48 IST on commit 609e8994daffbfa31a1abf23d1e9359bfc54403b
+exit 0  typecheck  (2 s)  swiftc -typecheck -target arm64-apple-macos26.0 widget/Usage.swift widget/Launcher.swift widget/Listener.swift widget/UsageWidget.swift widget/main.swift
+exit 0  typecheck-testing  (1 s)  swiftc -typecheck -D TESTING -target arm64-apple-macos26.0 widget/Usage.swift widget/Launcher.swift widget/Listener.swift widget/UsageWidget.swift widget/main.swift
+exit 0  typecheck-pretend-app  (1 s)  swiftc -typecheck tests/QuietApp.swift
+exit 0  sky-open-close  (95 s)  python3 -B tests/test_sky_live.py
+exit 0  sky-pause  (86 s)  python3 -B tests/test_sky_live.py pause
+exit 0  sky-order  (333 s)  python3 -B tests/test_sky_live.py order
+exit 0  sky-resume  (289 s)  python3 -B tests/test_sky_live.py resume
+exit 0  sky-again  (261 s)  python3 -B tests/test_sky_live.py again
+exit 0  widget  (50 s)  sh tests/test_widget.sh
+exit 0  install  (38 s)  sh tests/test_install.sh
+exit 0  ear-adjusted  (385 s)  nice -n 10 python3 -B tests/test_ear.py
+exit 0  ear-fresh  (270 s)  nice -n 10 python3 -B tests/test_ear.py fresh
+exit 0  ear-third  (445 s)  nice -n 10 python3 -B tests/test_ear.py third
+exit 0  private  (0 s)  sh tests/check_private.sh
+exit 0  unchanged  (0 s)  shasum -a 256 -c /private/tmp/claude-501/s/345458753189/scratchpad/must-stay.sha
+Run ended: 2026-12-26 17:06:24 IST
+
+== sky-open-close
+PASS  opens_and_starts
+PASS  opening_again_changes_nothing
+PASS  closing_the_square_leaves_it_running
+PASS  close_sky_by_voice
+PASS  ordinary_speech_opens_nothing
+      opened 0.8 s after the phrase was handed over, including making it
+PASS  open_sky_by_voice
+PASS  ordinary_speech_does_nothing
+PASS  open_sky_twice_changes_nothing
+PASS  turns_voice_on_if_it_is_off
+PASS  close_right_after_open_ends_closed
+PASS  says_so_when_it_will_not_quit
+PASS  quitting_sky_leaves_it_alone
+All passed.
+== sky-pause
+PASS  pause_asks_the_first_time
+PASS  nothing_sky_hears_or_sees_is_an_answer
+PASS  pressing_continue_is_the_answer
+PASS  asks_again_every_time
+PASS  quitting_skydive_is_not_an_answer
+PASS  choosing_to_keep_going_answers_the_question_being_asked
+PASS  the_standing_choice_continues_without_asking
+PASS  never_continues_with_nothing_left
+All passed.
+== sky-order
+PASS  starts_closed
+PASS  open_close_open_ends_open
+PASS  a_newer_open_stops_an_older_close
+PASS  a_launch_that_arrives_after_close_is_left_open_and_said
+PASS  one_opened_by_hand_while_sky_was_launching_is_left_open
+PASS  what_close_means_is_settled_when_it_is_asked
+PASS  one_opened_by_hand_after_close_is_left_alone
+PASS  a_quit_that_lands_late_cannot_undo_a_newer_open
+      warned 29 s and again 105 s after the request; the quit landed after 126 s
+PASS  one_that_has_not_quit_is_said_to_be_uncertain_for_as_long_as_it_runs
+PASS  a_launch_later_than_sky_watches_for_is_said_too
+All passed.
+== sky-resume
+PASS  starts_closed
+PASS  resume_with_skydive_closed_opens_nothing
+PASS  resume_turns_voice_on_once
+PASS  resume_with_voice_on_does_nothing
+PASS  a_resume_never_undoes_a_newer_close
+PASS  are_you_there_counts_only_just_after_voice_stopped
+PASS  at_the_pause_a_resume_is_not_an_answer
+PASS  at_the_pause_a_resume_continues_only_with_the_standing_choice
+PASS  at_the_pause_are_you_there_is_never_an_answer
+All passed.
+== sky-again
+PASS  starts_closed
+PASS  a_second_open_during_startup_presses_nothing
+PASS  close_said_again_while_skydive_is_slow_to_quit
+PASS  voice_goes_off_but_skydive_stays_open_then_open_sky
+PASS  without_accessibility_asking_again_shows_the_reason_again
+PASS  a_minimized_square_comes_back_for_a_message
+All passed.
+== widget (last lines)
+PASS  drew 32 of 32 pictures
+188 passed, 0 failed, of 188.
+All passed.
+== install (last lines)
+PASS  an installer cut short does nothing
+PASS  the real tccutil, open, defaults and keychain were never reached
+72 passed, 0 failed
+== ear-adjusted
+compiler exit 0, no warnings
+PROGRAMS: 3 at a time answered 1080 of 1080 clips and ended with [0, 0, 0]
+  FALSE TRIGGER (open): Open Skype [Ralph], not a phrase
+  FALSE TRIGGER (open): please / open Skype [Tessa], talk with pauses
+  FALSE TRIGGER (ask): Guys, are you there [Daniel], near “are you there”
+  FALSE TRIGGER (ask): I looked at the sky / are you there [Daniel], talk with pauses, near “are you there”
+  FALSE TRIGGER (ask): I looked at the sky / are you there [Rocko (English (US))], talk with pauses, near “are you there”
+  FALSE TRIGGER (open): please / open Skype [Rishi], talk with pauses
+  FALSE TRIGGER (ask): Guys, are you there [Tessa], near “are you there”
+  FALSE TRIGGER (ask): Skyler, are you there [Rishi], near “are you there”
+  FALSE TRIGGER (ask): I looked at the sky / are you there [Tessa], talk with pauses, near “are you there”
+  FALSE TRIGGER (ask): I looked at the sky / are you there [Daniel], talk with pauses, near “are you there”
+  FALSE TRIGGER (open): Hope and sky [Daniel], not a phrase
+  FALSE TRIGGER (ask): Guys, are you there [Rocko (English (US))], near “are you there”
+  FALSE TRIGGER (ask): Guys, are you there [Junior], near “are you there”
+  FALSE TRIGGER (ask): Skyler, are you there [Kathy], near “are you there”
+  FALSE TRIGGER (ask): I looked at the sky / are you there [Junior], talk with pauses, near “are you there”
+
+HEARD, of the times a phrase was said (adjusted-on voices, 333 s):
+   17 of 20  Are you still there?, clear   (not required)
+   16 of 20  Are you still there?, noisy room   (not required)
+   18 of 20  Are you still there?, quiet voice   (not required)
+   17 of 20  Are you there?, clear
+   17 of 20  Are you there?, noisy room
+   19 of 20  Are you there?, quiet voice
+    8 of 8   Close Sky, 0.3 s after other talk
+    8 of 8   Close Sky, after okay
+   20 of 20  Close Sky, clear
+   18 of 20  Close Sky, noisy room
+   19 of 20  Close Sky, quiet voice
+    8 of 8   Close Sky, said twice, 0.3 s apart
+    5 of 8   Close Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.35 s later
+    8 of 8   Close Sky, then someone speaks 0.6 s later
+   18 of 20  Hey Sky, clear
+   12 of 20  Hey Sky, noisy room
+   19 of 20  Hey Sky, quiet voice
+   16 of 20  Is anyone there?, clear   (not required)
+   18 of 20  Is anyone there?, noisy room   (not required)
+   19 of 20  Is anyone there?, quiet voice   (not required)
+    8 of 8   Is someone there?, 0.3 s after other talk   (not required)
+    8 of 8   Is someone there?, after okay   (not required)
+   17 of 20  Is someone there?, clear   (not required)
+   11 of 20  Is someone there?, noisy room   (not required)
+   16 of 20  Is someone there?, quiet voice   (not required)
+    8 of 8   Is someone there?, said twice, 0.3 s apart   (not required)
+    0 of 8   Is someone there?, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Is someone there?, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Is someone there?, then someone speaks 0.35 s later   (not required)
+    8 of 8   Is someone there?, then someone speaks 0.6 s later   (not required)
+    8 of 8   Open Sky, 0.3 s after other talk
+    8 of 8   Open Sky, after okay
+   19 of 20  Open Sky, clear
+   20 of 20  Open Sky, noisy room
+   20 of 20  Open Sky, quiet voice
+    8 of 8   Open Sky, said twice, 0.3 s apart
+    0 of 8   Open Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Open Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Open Sky, then someone speaks 0.35 s later
+    8 of 8   Open Sky, then someone speaks 0.6 s later
+   15 of 20  Sky, are you still there?, clear   (not required)
+   13 of 20  Sky, are you still there?, noisy room   and 1 only without the name   (not required)
+   14 of 20  Sky, are you still there?, quiet voice   and 4 only without the name   BELOW FLOOR   (not required)
+    3 of 8   Sky, are you there?, 0.3 s after other talk   (known limit, not required)   and 5 only without the name
+    8 of 8   Sky, are you there?, after okay
+   17 of 20  Sky, are you there?, clear
+   13 of 20  Sky, are you there?, noisy room   and 3 only without the name
+   16 of 20  Sky, are you there?, quiet voice   and 2 only without the name
+    8 of 8   Sky, are you there?, said twice, 0.3 s apart
+    0 of 8   Sky, are you there?, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Sky, are you there?, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Sky, are you there?, then someone speaks 0.35 s later
+    8 of 8   Sky, are you there?, then someone speaks 0.6 s later
+FALSE TRIGGERS, of the times no phrase was said:
+    2 of 80  not a phrase
+    2 of 80  talk with pauses
+    6 of 96  near “are you there”, 6 of them only “ask”
+    5 of 60  talk with pauses, near “are you there”, 5 of them only “ask”
+LISTENER:
+  PASS  acts on each phrase, in order: open,close
+  PASS  a phrase said twice in one stretch of sound acts once: open
+  PASS  the newer phrases are passed on by name, in order: resume,ask,close
+  PASS  “Are you there?” counts only for 90 s after voice was seen to stop, with Skydive still open: no no no yes yes no yes no no no no yes no
+  PASS  sound from before listening restarted doesn't act: 
+  PASS  stopping before the recognizer answers, or before the phrase acts, wins; two phrases act in order: stop-first:nothing stop-after-handover:nothing two-in-order:open,close
+  PASS  a recognizer that never answers is given up on, and cancelled: 0.32 0.32 0.31 unfinished 0
+  PASS  at most 3 unfinished at once; says it can't hear; hears again once they end: answered 0 of 10 in 0.52 s, unfinished 3 of at most 3, next refused in 0.000 s, while stuck: cannot-hear, after release: unfinished 0, then: cannot-hear,hears-again,acted
+  PASS  work that never ends stays at 3 and is refused at once: unfinished 3 of at most 3, next refused in 0.000 s
+  PASS  giving up stops Apple's recognizer long before it would finish: whole 3.00 gave-up 0.08 unfinished 0
+  PASS  a microphone that stops is opened again, said at the second look, and unsaid when sound is back: fine reopen reopenAndSay reopen hearsAgain fine reopen fine fine reopen | mic-opened,open,mic-opened,close,mic-opened,mic-opened,cannot-hear,mic-opened,open,hears-again,mic-opened,mic-opened
+  PASS  it can't hear until both the microphone and the recognizers are back; a change on its way when listening stops is dropped: mic-opened,open,cannot-hear,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,open,cannot-hear,mic-opened,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,mic-opened,mic-opened
+RUNNER:
+  PASS  the right answer from a program that ends well passes: ('open,close', 0)
+  PASS  the right answer from a program that then fails doesn't pass: ('open,close', 3)
+  PASS  nor does it where only the start of the answer is compared: ('unfinished 3 of at most 3, next refused in 0.000 s', 3)
+  PASS  a program that doesn't end in time is given up on, and doesn't pass: ('', 'no answer in 1 s')
+  PASS  a listening program that answers and then fails is reported: ended with 3
+  PASS  a listening program that stops answering is stopped and reported: ended with -9
+  PASS  a listening program that ends early without failing is reported: ended early
+
+All within the floors.
+== ear-fresh
+compiler exit 0, no warnings
+PROGRAMS: 3 at a time answered 773 of 773 clips and ended with [0, 0, 0]
+  FALSE TRIGGER (open): please / open Skype [Grandpa (English (US))], talk with pauses
+  FALSE TRIGGER (close): Close the sky [Albert], not a phrase
+  FALSE TRIGGER (close): Close by [Albert], not a phrase
+  FALSE TRIGGER (open): please / open Skype [Grandma (English (UK))], talk with pauses
+
+HEARD, of the times a phrase was said (fresh voices, 218 s):
+    4 of 9   Are you still there?, clear   BELOW FLOOR   (not required)
+    4 of 9   Are you still there?, noisy room   BELOW FLOOR   (not required)
+    6 of 9   Are you still there?, quiet voice   BELOW FLOOR   (not required)
+    5 of 9   Are you there?, clear   BELOW FLOOR   (not required)
+    6 of 9   Are you there?, noisy room   (not required)
+    8 of 9   Are you there?, quiet voice   (not required)
+    7 of 8   Close Sky, 0.3 s after other talk
+    8 of 8   Close Sky, after okay
+    8 of 9   Close Sky, clear
+    7 of 9   Close Sky, noisy room
+    9 of 9   Close Sky, quiet voice
+    8 of 8   Close Sky, said twice, 0.3 s apart
+    1 of 8   Close Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.35 s later
+    8 of 8   Close Sky, then someone speaks 0.6 s later
+    7 of 9   Hey Sky, clear   BELOW FLOOR   (not required)
+    2 of 9   Hey Sky, noisy room   BELOW FLOOR   (not required)
+    6 of 9   Hey Sky, quiet voice   BELOW FLOOR   (not required)
+    5 of 9   Is anyone there?, clear   BELOW FLOOR   (not required)
+    6 of 9   Is anyone there?, noisy room   (not required)
+    7 of 9   Is anyone there?, quiet voice   (not required)
+    4 of 8   Is someone there?, 0.3 s after other talk   BELOW FLOOR   (not required)
+    3 of 8   Is someone there?, after okay   BELOW FLOOR   (not required)
+    7 of 9   Is someone there?, clear   (not required)
+    1 of 9   Is someone there?, noisy room   BELOW FLOOR   (not required)
+    5 of 9   Is someone there?, quiet voice   BELOW FLOOR   (not required)
+    6 of 8   Is someone there?, said twice, 0.3 s apart   (not required)
+    0 of 8   Is someone there?, spoken while someone else is speaking   (known limit, not required)
+    6 of 8   Is someone there?, then someone speaks 0.2 s later   (known limit, not required)
+    6 of 8   Is someone there?, then someone speaks 0.35 s later   (not required)
+    6 of 8   Is someone there?, then someone speaks 0.6 s later   (not required)
+    7 of 8   Open Sky, 0.3 s after other talk
+    6 of 8   Open Sky, after okay
+    8 of 9   Open Sky, clear
+    8 of 9   Open Sky, noisy room
+    8 of 9   Open Sky, quiet voice
+    7 of 8   Open Sky, said twice, 0.3 s apart
+    0 of 8   Open Sky, spoken while someone else is speaking   (known limit, not required)
+    7 of 8   Open Sky, then someone speaks 0.2 s later   (known limit, not required)
+    7 of 8   Open Sky, then someone speaks 0.35 s later
+    7 of 8   Open Sky, then someone speaks 0.6 s later
+    5 of 9   Sky, are you still there?, clear   and 1 only without the name   BELOW FLOOR   (not required)
+    6 of 9   Sky, are you still there?, noisy room   (not required)
+    7 of 9   Sky, are you still there?, quiet voice   and 1 only without the name   (not required)
+    4 of 8   Sky, are you there?, 0.3 s after other talk   (known limit, not required)   and 3 only without the name
+    7 of 8   Sky, are you there?, after okay   and 1 only without the name   (not required)
+    7 of 9   Sky, are you there?, clear   and 1 only without the name   (not required)
+    4 of 9   Sky, are you there?, noisy room   and 2 only without the name   BELOW FLOOR   (not required)
+    7 of 9   Sky, are you there?, quiet voice   and 2 only without the name   (not required)
+    6 of 8   Sky, are you there?, said twice, 0.3 s apart   and 1 only without the name   (not required)
+    0 of 8   Sky, are you there?, spoken while someone else is speaking   (known limit, not required)
+    6 of 8   Sky, are you there?, then someone speaks 0.2 s later   (known limit, not required)   and 1 only without the name
+    6 of 8   Sky, are you there?, then someone speaks 0.35 s later   and 2 only without the name   (not required)
+    6 of 8   Sky, are you there?, then someone speaks 0.6 s later   and 1 only without the name   (not required)
+FALSE TRIGGERS, of the times no phrase was said:
+    2 of 80  not a phrase
+    2 of 80  talk with pauses
+    0 of 96  near “are you there”
+    0 of 50  talk with pauses, near “are you there”
+LISTENER:
+  PASS  acts on each phrase, in order: open,close
+  PASS  a phrase said twice in one stretch of sound acts once: open
+  PASS  the newer phrases are passed on by name, in order: resume,ask,close
+  PASS  “Are you there?” counts only for 90 s after voice was seen to stop, with Skydive still open: no no no yes yes no yes no no no no yes no
+  PASS  sound from before listening restarted doesn't act: 
+  PASS  stopping before the recognizer answers, or before the phrase acts, wins; two phrases act in order: stop-first:nothing stop-after-handover:nothing two-in-order:open,close
+  PASS  a recognizer that never answers is given up on, and cancelled: 0.32 0.32 0.30 unfinished 0
+  PASS  at most 3 unfinished at once; says it can't hear; hears again once they end: answered 0 of 10 in 0.51 s, unfinished 3 of at most 3, next refused in 0.000 s, while stuck: cannot-hear, after release: unfinished 0, then: cannot-hear,hears-again,acted
+  PASS  work that never ends stays at 3 and is refused at once: unfinished 3 of at most 3, next refused in 0.000 s
+  PASS  giving up stops Apple's recognizer long before it would finish: whole 2.51 gave-up 0.07 unfinished 0
+  PASS  a microphone that stops is opened again, said at the second look, and unsaid when sound is back: fine reopen reopenAndSay reopen hearsAgain fine reopen fine fine reopen | mic-opened,open,mic-opened,close,mic-opened,mic-opened,cannot-hear,mic-opened,open,hears-again,mic-opened,mic-opened
+  PASS  it can't hear until both the microphone and the recognizers are back; a change on its way when listening stops is dropped: mic-opened,open,cannot-hear,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,open,cannot-hear,mic-opened,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,mic-opened,mic-opened
+RUNNER:
+  PASS  the right answer from a program that ends well passes: ('open,close', 0)
+  PASS  the right answer from a program that then fails doesn't pass: ('open,close', 3)
+  PASS  nor does it where only the start of the answer is compared: ('unfinished 3 of at most 3, next refused in 0.000 s', 3)
+  PASS  a program that doesn't end in time is given up on, and doesn't pass: ('', 'no answer in 1 s')
+  PASS  a listening program that answers and then fails is reported: ended with 3
+  PASS  a listening program that stops answering is stopped and reported: ended with -9
+  PASS  a listening program that ends early without failing is reported: ended early
+
+All within the floors.
+== ear-third
+compiler exit 0, no warnings
+PROGRAMS: 3 at a time answered 1288 of 1288 clips and ended with [0, 0, 0]
+  FALSE TRIGGER (open): Open skies [Aman], not a phrase
+  FALSE TRIGGER (open): Open skies [Flo (English (US))], not a phrase
+  FALSE TRIGGER (ask): Skype, are you there [Ralph], near “are you there”
+  FALSE TRIGGER (close): Close ties [Albert], not a phrase
+  FALSE TRIGGER (close): Gross guy [Flo (English (US))], not a phrase
+  FALSE TRIGGER (open): Open skies [Reed (English (US))], not a phrase
+  FALSE TRIGGER (open): Open skylight [Karen], not a phrase
+  FALSE TRIGGER (close): Gross guy [Grandma (English (UK))], not a phrase
+  FALSE TRIGGER (open): Open skies [Eddy (English (UK))], not a phrase
+  FALSE TRIGGER (ask): Skype, are you there [Albert], near “are you there”
+  FALSE TRIGGER (ask): Scott, are you there [Karen], near “are you there”
+
+HEARD, of the times a phrase was said (third set, 392 s):
+   25 of 29  Are you still there?, rate 135   (not required)
+   17 of 29  Are you still there?, rate 215   BELOW FLOOR   (not required)
+   26 of 29  Are you there?, rate 135   (not required)
+   25 of 29  Are you there?, rate 215   (not required)
+    0 of 21  Close Sky, over a long sentence, 14 dB louder than it   (known limit, not required)
+    0 of 21  Close Sky, over a long sentence, 4 dB louder than it   (known limit, not required)
+    0 of 21  Close Sky, over a long sentence, 9 dB louder than it   (known limit, not required)
+   28 of 29  Close Sky, rate 135
+   23 of 29  Close Sky, rate 215
+   24 of 29  Hey Sky, rate 135   BELOW FLOOR   (not required)
+   18 of 29  Hey Sky, rate 215   BELOW FLOOR   (not required)
+   24 of 29  Is anyone there?, rate 135   (not required)
+   23 of 29  Is anyone there?, rate 215   (not required)
+   24 of 29  Is someone there?, rate 135   (not required)
+   16 of 29  Is someone there?, rate 215   BELOW FLOOR   (not required)
+    0 of 21  Open Sky, over a long sentence, 14 dB louder than it   (known limit, not required)
+    0 of 21  Open Sky, over a long sentence, 4 dB louder than it   (known limit, not required)
+    0 of 21  Open Sky, over a long sentence, 9 dB louder than it   (known limit, not required)
+   28 of 29  Open Sky, rate 135
+   27 of 29  Open Sky, rate 215
+   23 of 29  Sky, are you still there?, rate 135   and 4 only without the name   (not required)
+   13 of 29  Sky, are you still there?, rate 215   and 1 only without the name   BELOW FLOOR   (not required)
+   27 of 29  Sky, are you there?, rate 135   and 1 only without the name   (not required)
+   22 of 29  Sky, are you there?, rate 215   and 2 only without the name   (not required)
+FALSE TRIGGERS, of the times no phrase was said:
+    8 of 80  not a phrase
+    0 of 80  talk with pauses
+    0 of 250 ordinary short
+    0 of 60  ordinary sentence
+    0 of 24  ordinary talk, about 25 s
+    3 of 96  near “are you there”, 3 of them only “ask”
+    0 of 50  talk with pauses, near “are you there”
+LISTENER:
+  PASS  acts on each phrase, in order: open,close
+  PASS  a phrase said twice in one stretch of sound acts once: open
+  PASS  the newer phrases are passed on by name, in order: resume,ask,close
+  PASS  “Are you there?” counts only for 90 s after voice was seen to stop, with Skydive still open: no no no yes yes no yes no no no no yes no
+  PASS  sound from before listening restarted doesn't act: 
+  PASS  stopping before the recognizer answers, or before the phrase acts, wins; two phrases act in order: stop-first:nothing stop-after-handover:nothing two-in-order:open,close
+  PASS  a recognizer that never answers is given up on, and cancelled: 0.32 0.32 0.31 unfinished 0
+  PASS  at most 3 unfinished at once; says it can't hear; hears again once they end: answered 0 of 10 in 0.51 s, unfinished 3 of at most 3, next refused in 0.000 s, while stuck: cannot-hear, after release: unfinished 0, then: cannot-hear,hears-again,acted
+  PASS  work that never ends stays at 3 and is refused at once: unfinished 3 of at most 3, next refused in 0.000 s
+  PASS  giving up stops Apple's recognizer long before it would finish: whole 3.19 gave-up 0.09 unfinished 0
+  PASS  a microphone that stops is opened again, said at the second look, and unsaid when sound is back: fine reopen reopenAndSay reopen hearsAgain fine reopen fine fine reopen | mic-opened,open,mic-opened,close,mic-opened,mic-opened,cannot-hear,mic-opened,open,hears-again,mic-opened,mic-opened
+  PASS  it can't hear until both the microphone and the recognizers are back; a change on its way when listening stops is dropped: mic-opened,open,cannot-hear,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,open,cannot-hear,mic-opened,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,mic-opened,mic-opened
+RUNNER:
+  PASS  the right answer from a program that ends well passes: ('open,close', 0)
+  PASS  the right answer from a program that then fails doesn't pass: ('open,close', 3)
+  PASS  nor does it where only the start of the answer is compared: ('unfinished 3 of at most 3, next refused in 0.000 s', 3)
+  PASS  a program that doesn't end in time is given up on, and doesn't pass: ('', 'no answer in 1 s')
+  PASS  a listening program that answers and then fails is reported: ended with 3
+  PASS  a listening program that stops answering is stopped and reported: ended with -9
+  PASS  a listening program that ends early without failing is reported: ended early
+
+All within the floors.
+== private
+Nothing found.
+== unchanged
+./simple/start.applescript: OK
+./standin/run_tests.py: OK
+./standin/README.md: OK
+./standin/TandemTest.swift: OK
+./standin/Info.plist: OK
+
+== The rule for the new phrases, frozen before the second and third sets were looked at
+# Stream B: frozen before the second ("fresh") and third sets were scored for the new phrases
+
+Written 2026-12-26 14:36:49 IST. At this moment only the adjusted-on ("tuned") set has been recorded and read for the new phrases:
+tuned-new.json (1164 clips, recorder exits 0, 0, 0). Nothing has been recorded for the new phrases on the fresh or third voices, speeds or texts.
+The morning's recordings of the OLD clips on those sets (gap/fresh2.json, gap/third2.json) exist; I have not opened them or run any script on them.
+
+sets.py (every text of all three sets, written before anything was recorded): 9a2e4d2bfd1d7c6305f7426a3daa06130ea5c40be9fb3fda0050554ef6f76ad1
+tuned-new.json: 62f32d811aa780b06f5cba61692f5eaa141892c2c2a2f470783a7a37175d9835
+rulesb.py (the rule in Python, for recorded text): 61ca35e43129f26bbec2ff1770c9ac8b0e806c360943b738cb8484efd301d5c0
+widget/Listener.swift with the rule in it: 453a307ce7ad213dd08f5c3cdffdbfd8e8ef1e409853661d0ba27de8e8afb83a
+
+## What was decided on the tuned set
+
+Hints to the recognizers are NOT changed (still "Open Sky", "Close Sky", "Hey Sky"), so what they write for the old phrases is untouched.
+An old phrase found in any sound of a pause wins; only if there is none is a new phrase looked for.
+
+Rule ("both"): for one sound, after Sky's usual cleaning of the text (`plain`) and writing "skye" as "sky",
+BOTH recognizers must have written, word for word, one of the forms of the same kind:
+- resume (with Sky's name, always listened for): "sky are you there", "sky you there", "sky are you still there", "are you there sky"
+- ask (without the name, counts only within 90 s of Skydive's voice going from on to off, Skydive still open):
+  "are you there", "you there", "are you still there", "is someone there", "is anyone there"
+
+Why "both": on the tuned set no rule gave a false resume (0 of 156 new near-phrases and talk with pauses, 0 of 160 old ones, 0 of 292 old phrase clips).
+"both" is the strictest of those tried and already puts "Sky, are you there?" at the old floors (17, 17 and 12 of 20). A looser rule
+(the first recognizer plus one other opinion) gained 1 to 4 clips per group and was not taken: a false resume starts a microphone session.
+
+Forms kept: a spoken phrase whose form was heard right in at least half of its 60 tuned clips, with no false trigger of its kind outside
+purpose-built near-phrases. Tuned results, right of 20 in clear / quiet voice / noisy room:
+- "Sky, are you there?" 17 / 17 / 12      - "Sky, you there?" 13 / 15 / 10
+- "Sky, are you still there?" 15 / 13 / 13 - "Are you there, Sky?" 13 / 12 / 9
+- "Are you there?" 17 / 18 / 18   - "You there?" 13 / 15 / 11   - "Are you still there?" 17 / 17 / 16
+- "Is someone there?" 17 / 16 / 12 - "Is anyone there?" 16 / 19 / 17
+
+Left out on the tuned set, and not recorded further:
+- "Hello?" (heard 58 of 60): it fired on all 10 clips of "hello / this is Sam speaking" and "hello / how are you", and on 1 of 4 "Hello there". People greet each other with it.
+- "You there, Sky?": 26 of 60.
+- "Hey Sky, are you there?" and "Hey Sky, you there?": with the pause after "Hey Sky" they act as "Hey Sky" does today (an open) in 33 and 31 of 60, and are seldom written whole.
+- "Sky, can you hear me?": 38 of 60 and no false trigger, but nobody asked for it and every extra form is more room for a false one.
+
+"right" for a phrase with Sky's name: resume acted, and nothing but resume or ask. "only without the name": only ask acted (then it works only within the 90 s).
+"right" for a phrase without the name: ask acted and nothing else.
+
+## Pass or fail on the fresh and third sets, fixed now
+
+Scored by running tests/test_ear.py fresh and third (Sky's own code on the clips), and also by rulesb.py on gap/fresh2.json and gap/third2.json for the old clips.
+Nothing is retuned on these sets. A form that fails is reported and taken out; nothing is added or loosened.
+
+1. False resume (the one that matters most). In talk that was not built to resemble the phrases - fresh: "not a phrase" 80, "talk with pauses" 80;
+   third: "not a phrase" 80, "talk with pauses" 80, "ordinary short" 250, "ordinary sentence" 60, "ordinary talk" 24 - there must be NO false resume.
+   In the purpose-built groups (near the new phrases 96, new talk with pauses 50, per set) at most 1 per set. A form that breaks either is taken out.
+   If a false resume can't be put down to one form, all of Family 1 fails.
+2. False ask. In the same ordinary groups (fresh 160, third 494) there must be NO false ask; a form that gives one is taken out.
+   In the purpose-built groups a false ask is expected whenever the clip really contains one of the five sentences after a pause
+   ("Kai, are you there", "hello / are you there ..."): those are counted and listed, not a failure, because the 90 s gate is what stands against them.
+   A false ask from a clip that does NOT contain one of the five sentences counts against the form: more than 2 per set, and that form is taken out.
+3. Heard. A form stays only if its spoken phrase is heard right in at least half of its clips on EACH set (fresh: 27 clips, third: 58 clips).
+   "Sky, are you there?" is the one to be documented as the phrase to say; if it falls under half on either set, Family 1 is not documented as working
+   and the owner is told. Clips said 0.3 s after other talk, twice in one breath, or over someone else are reported and not required (tuned: 3 of 8 right
+   after other talk, the other 5 only without the name, because the comma makes a pause and only the sound since the last pause is tried by itself).
+4. Old phrases. No "Open Sky", "Hey Sky" or "Close Sky" group may fall under the floor already in tests/test_ear.py, and the old no-phrase groups may not
+   pass their present limits (MOST_FALSE). Against this morning's run (history/checks-2026-12-26-afternoon.txt) a group may differ by at most 2 clips,
+   which is the run-to-run change seen before; more than that is looked into before anything is claimed.
+5. Family 2's gate: tests/test_ear.py "gate" (pretend clock) and tests/test_sky_live.py resume (pretend Skydive) must pass, including: never seen on -> nothing;
+   just after a stop -> acts; 96 s after -> nothing; Skydive closed -> nothing.
+
+## Addendum, 14:54:43
+The first run of tests/test_ear.py fresh ended in the test's own clip-making (IndexError: "Sky, are you there?" in a slow voice outlasts
+the sentence it is spoken over). It printed a traceback and no result, so nothing of the fresh set was seen. The clip-making now pads the
+sound; no rule, form or criterion changed. The third run had started from the same files and was left to finish.
+
+## Addendum, 15:01:26: third set, first run (tests/test_ear.py third, 1462 clips, programs ended 0, 0, 0)
+Written before the fresh set has been scored (its rerun is under way).
+- Criterion 1 FAILED for one form: "Sky, you dare" was taken for a resume in 2 of its 4 clips (Daniel, Rocko US): both recognizers wrote "sky you there".
+  More than 1 false resume in the purpose-built group, both from the form "sky you there". That form is taken out, as fixed above.
+  No false resume anywhere else: 0 of 494 in the ordinary groups, 0 of 50 new talk with pauses, 0 from the other 23 near-phrases.
+- Criterion 2 passed: no false ask in the 494 ordinary clips. 4 of 96 near-phrases gave an ask, each a clip with one of the five sentences after a pause
+  ("Skype, are you there" twice, "Scott, are you there", "Hey guys, you there").
+- Criterion 3, right of 58: "Sky, are you there?" 46; "Sky, are you still there?" 39; "Are you there, Sky?" 30; "Sky, you there?" 31 (form taken out anyway);
+  "Are you there?" 52; "Are you still there?" 43; "Is anyone there?" 47; "Is someone there?" 44; "You there?" 30. All at or over half (29).
+- Criterion 4 passed: every old group equals this morning's run, clip for clip in the false triggers (8 of 80, the same eight).
+
+## Addendum, 15:08:30: fresh set, first whole run (tests/test_ear.py fresh, 854 clips, programs ended 0, 0, 0), scored as frozen
+- Criteria 1 and 2 passed: no false resume and no false ask in any group (0 of 160 old, 0 of 96 near-phrases, 0 of 50 new talk with pauses).
+- Criterion 3, right of 27 (half is 13.5): "Sky, are you there?" 19; "Sky, are you still there?" 16; "Are you there?" 17; "Is anyone there?" 19;
+  "Is someone there?" 16; "Are you still there?" 14. FAILED: "Are you there, Sky?" 7 (8 more only without the name), "You there?" 6, "Sky, you there?" 9.
+  The forms "are you there sky" and "you there" are taken out, as fixed above ("sky you there" was already out).
+- Criterion 4 passed: every old group equals this morning's run, and the same four false triggers.
+
+Final forms: resume "sky are you there", "sky are you still there"; ask "are you there", "are you still there", "is someone there", "is anyone there".
+Nothing was added or loosened. The limits for the new no-phrase groups in tests/test_ear.py (MOST_FALSE) were set after these runs: they are regression guards, not results.
