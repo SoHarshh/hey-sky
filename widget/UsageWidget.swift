@@ -462,14 +462,20 @@ final class WidgetController: NSObject, NSApplicationDelegate, NSWindowDelegate 
         #endif
     }
 
+    /// The square comes at once, with its figure: it and Skydive opening are the
+    /// sign that Sky heard. The launcher says something only if there is a wait.
     private func openSkydive() {
         guard let launcher else { return }
-        launcher.open(note: { self.notify($0, for: 300) }) { self.notify($0.problem) }
+        if !panel.isVisible || closing {
+            show()
+            cameByItself = true
+        }
+        launcher.open(note: { self.notify($0.isEmpty ? nil : $0, for: 300) }) { self.notify($0.problem) }
     }
 
     func closeSkydive() {
         guard let launcher else { return }
-        launcher.close(note: { self.notify($0, for: 40) }) { self.notify($0.problem) }
+        launcher.close(note: { self.notify($0.isEmpty ? nil : $0, for: 40) }) { self.notify($0.problem) }
     }
 
     /// True while a minimized square is open again to show a message.
@@ -549,7 +555,7 @@ final class WidgetController: NSObject, NSApplicationDelegate, NSWindowDelegate 
         state.hovering = Self.square(in: panel.frame).contains(NSEvent.mouseLocation)
         if NSApp.isActive && !isSky { panel.makeKey() }
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.45
+            context.duration = 0.25
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1
         }

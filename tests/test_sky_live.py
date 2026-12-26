@@ -136,14 +136,14 @@ def close_sky_by_voice():
     RECORD.write_text("")
     say("Close Sky")
     until(lambda: not running(), "still open")
-    until(lambda: not shows(), "square stayed")
+    until(lambda: not shows(), "the square didn't leave with Skydive", 2)
     assert sky.poll() is None, "Sky must keep listening"
     assert count("asked to quit") == 1
     # The record says what was heard and what was done about it, in order.
     until(lambda: record("launcher: close done after"), "the record doesn't say the close ended", 10)
     assert record(": close, passed on") == 1 and record("launcher: close asked") == 1
     assert record("launcher: asked Skydive to quit, time 1") == 1 and record("launcher: Skydive gone", "s after") == 1
-    assert record("launcher: says: Closing Skydive…") == 1
+    assert record("launcher: says:") == 0, "said something although Skydive quit at once"
 
 
 def ordinary_speech_opens_nothing():
@@ -160,12 +160,13 @@ def open_sky_by_voice():
     say("Open Sky")
     until(running, "didn't open")
     print(f"      opened {time.time() - began:.1f} s after the phrase was handed over, including making it")
-    until(shows, "no square")
+    until(shows, "the square didn't come with Skydive", 2)
+    assert says("Unavailable"), "the square came with words in place of its figure"
     assert count("launched") == 2 and count("press") == 0
     until(lambda: record("launcher: open done after") == 1, "the record doesn't say the open ended", 20)
     assert record("burst ", ": open, passed on") == 1 and record("launcher: open asked") == 1
     assert record("launcher: Skydive is running") == 1 and record("launcher: voice is on") == 1
-    assert record("pressing") == 0
+    assert record("pressing") == 0 and record("launcher: says:") == 0
 
 
 def ordinary_speech_does_nothing():
@@ -482,19 +483,43 @@ def pressed():
     return count("press"), count("continue"), count("launched")
 
 
-def a_second_open_during_startup_presses_nothing():
-    # Voice comes on by itself 9 seconds after this Skydive opens. "Open Sky" is
-    # said again 2 seconds in. Asked afresh, Sky would give a Skydive that is
-    # already running 1 second, find voice off, and press Start Voice.
+def a_second_open_during_startup_starts_nothing():
+    # This Skydive starts as the real one does: no voice item in its menu, then
+    # voice on by itself, here after 9 seconds. "Open Sky" is said again 2
+    # seconds in. Asked afresh, Sky would give a Skydive that is already running
+    # 1 second, find no voice, and stop with "Skydive's menu isn't clear".
     (BUILD / "options.txt").write_text("voice=after9")
     before, came = pressed(), count("voice came on")
+    RECORD.write_text("")
     say("Open Sky")
     until(lambda: count("launched") == before[2] + 1, "didn't open", 20)
     time.sleep(2)
     say("Open Sky")
+    until(lambda: record("open asked while an open is under way") == 1, "the repeat started something new", 10)
     until(lambda: count("voice came on") == came + 1, "the pretend voice never came on", 20)
-    time.sleep(4)
-    assert pressed() == (before[0], before[1], before[2] + 1), "pressed while voice was still coming on by itself"
+    until(lambda: record("launcher: open done after") == 1, "the first open didn't finish", 10)
+    assert pressed() == (before[0], before[1], before[2] + 1), "pressed although voice came on by itself"
+    assert record("launcher: open asked") == 2 and record("says") == 0 and says("Unavailable"), "said something"
+    (BUILD / "options.txt").write_text("voice=on")
+    close_and_wait()
+
+
+def voice_that_does_not_come_by_itself_is_turned_on_soon():
+    # The real Skydive sometimes doesn't bring voice on, and then offers Start
+    # Voice. This one offers it from the start. Sky presses once it has been on
+    # offer for a second, and doesn't wait out its 12 seconds.
+    (BUILD / "options.txt").write_text("")
+    before = pressed()
+    RECORD.write_text("")
+    say("Open Sky")
+    until(lambda: count("launched") == before[2] + 1, "didn't open", 20)
+    began = time.time()
+    until(lambda: count("press") == before[0] + 1, "didn't press Start Voice", 8)
+    took = time.time() - began
+    assert took < 5, f"pressed {took:.1f} s after Skydive opened"
+    until(lambda: record("launcher: open done after") == 1, "the open didn't finish", 10)
+    assert pressed() == (before[0] + 1, before[1], before[2] + 1), "pressed again"
+    assert record("launcher: says:") == 0, "said something for a quick open"
     (BUILD / "options.txt").write_text("voice=on")
     close_and_wait()
 
@@ -610,7 +635,8 @@ CASES = {
               one_opened_by_hand_after_close_is_left_alone, a_quit_that_lands_late_cannot_undo_a_newer_open,
               one_that_has_not_quit_is_said_to_be_uncertain_for_as_long_as_it_runs,
               a_launch_later_than_sky_watches_for_is_said_too],
-    "again": [starts_closed, a_second_open_during_startup_presses_nothing,
+    "again": [starts_closed, a_second_open_during_startup_starts_nothing,
+              voice_that_does_not_come_by_itself_is_turned_on_soon,
               close_said_again_while_skydive_is_slow_to_quit, voice_goes_off_but_skydive_stays_open_then_open_sky,
               without_accessibility_asking_again_shows_the_reason_again,
               a_minimized_square_comes_back_for_a_message],

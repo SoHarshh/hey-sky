@@ -4,7 +4,8 @@
 // ("life=200": after 200).
 //
 //   voice=on       pretend voice starts by itself, as Skydive's does
-//   voice=after9   it starts by itself 9 seconds after opening, as a slow connection would
+//   voice=after9   it starts by itself 9 seconds after opening. Until then the
+//                  menu has no voice item, as the real Skydive's hasn't while it starts
 //   quit=refuse    declines to quit          quit=slow   quits after 3 seconds
 //   quit=second    declines the first request only
 //   quit=in16      quits 16 seconds after the first request, however often it is asked
@@ -25,12 +26,17 @@ final class QuietApp: NSObject, NSApplicationDelegate {
         options = (try? String(contentsOf: folder.appendingPathComponent("options.txt"), encoding: .utf8)) ?? ""
         voice.target = self
         if options.contains("voice=on") { voice.title = "Stop Voice" }
-        if let late = options.firstMatch(of: #/voice=after(\d+)/#).flatMap({ Double($0.1) }) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + late) { self.voice.title = "Stop Voice"; self.log("voice came on") }
-        }
         let session = NSMenu(title: "Session")
         session.autoenablesItems = false
-        session.addItem(voice)
+        if let late = options.firstMatch(of: #/voice=after(\d+)/#).flatMap({ Double($0.1) }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + late) {
+                self.voice.title = "Stop Voice"
+                session.addItem(self.voice)
+                self.log("voice came on")
+            }
+        } else {
+            session.addItem(voice)
+        }
         let main = NSMenu()
         for menu in [NSMenu(title: "Quiet"), session] {
             let holder = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
