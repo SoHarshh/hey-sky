@@ -1,0 +1,11 @@
+# Built programs. Sky is built on your own Mac by the installer.
+build/
+standin/build/
+
+# The owner's own setup notes.
+Setup log.txt
+
+# macOS and Python leftovers.
+.DS_Store
+__pycache__/
+*.pyc
