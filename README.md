@@ -75,7 +75,7 @@ It can show the **7-day limit that your own Codex reports for your ChatGPT accou
 - "Sky, you there?", "You there?" and "Hello?" are not phrases. In the tests they were too close to ordinary talk, or heard too rarely.
 - Sky starts when you log in. You can turn that off in System Settings > General > Login Items.
 - **Updating:** install it again the same way. The installer first says what it will do, and keeps a checked copy of the Sky you had; `sh install.sh rollback` puts it back. It never deletes earlier copies: they stay in `Sky backups` until you delete them.
-- **Unless you sign it with a certificate of your own, macOS treats each update as a new app.** It asks for the microphone again, and the Accessibility switch looks on but does nothing until Sky is removed from that list and added again. A certificate named "Sky Signing" in your keychain avoids this from then on; [UPDATE-PLAN.md](UPDATE-PLAN.md) says how. That route has not been tried yet.
+- **Unless you sign it with a certificate of your own, macOS treats each update as a new app.** It asks for the microphone again, and the Accessibility switch looks on but does nothing until Sky is removed from that list and added again. A certificate named "Sky Signing" in your keychain avoids this from then on; [UPDATE-PLAN.md](UPDATE-PLAN.md) says how. Tried once, on one Mac: the microphone permission survived an update. Accessibility has not been tried.
 - Phrases are in English. Loud music or talk nearby can hide them. **Similar words said by themselves can set it off,** such as "open skies" or "gross guy" in the tests, and so can the phrases themselves coming from a speaker, including Skydive reading them aloud.
 
 ## Remove it
