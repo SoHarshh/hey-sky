@@ -22,10 +22,12 @@ That's all. **No Voice Control, shortcuts, API key, account or developer tools.*
 |---|---|
 | **"Open Sky"**, or "Hey Sky" | Opens Skydive with voice on, and ChatGPT first if needed. If it's already listening, nothing changes |
 | **"Close Sky"** | Quits Skydive, which stops listening, usage and any task it's doing |
+| **"Sky, are you there?"**, or "Sky, are you still there?" | If Skydive is open and its voice has stopped, turns voice back on. It opens nothing and closes nothing, and does nothing if voice is already on |
+| "Are you there?", "Are you still there?", "Is someone there?", "Is anyone there?" | The same, but only in the 90 seconds after Sky saw Skydive's voice stop. At any other time Sky ignores them |
 
 **Say the phrase by itself, with a short pause before and after.** Sky ignores the words inside a longer sentence, on purpose. **It can't hear a phrase said while someone else, or Skydive, is talking without a break:** wait for a pause. "Open Sky" is heard more reliably than "Hey Sky". How often it gets each phrase right has only been measured with computer voices in sound files, not with people in a room; the figures and their limits are in [STATUS.md](STATUS.md).
 
-**The square shows that Sky heard you:** "Opening Skydive…", "Turning voice on…" or "Closing Skydive…". If it shows nothing, say the phrase again.
+**The square shows that Sky heard you:** "Opening Skydive…", "Turning voice on…" or "Closing Skydive…". If it shows nothing, say the phrase again. **If Sky is waiting for you,** at Skydive's pause or for Accessibility, saying "Open Sky" again starts nothing new and shows the reason again.
 
 You can also open Sky like any app, from Spotlight for example. That opens Skydive too.
 
@@ -34,7 +36,7 @@ You can also open Sky like any app, from Spotlight for example. That opens Skydi
 A small square comes in at the top right when Skydive opens, and leaves when it quits.
 
 - Drag it anywhere. Point at it to show minimize and close. **Closing it never stops Skydive.**
-- If something needs your attention, the square says so.
+- If something needs your attention, the square says so. It comes back for that if you closed it, and opens for as long as the message lasts if you minimized it.
 - Right-click it for "Close Skydive" and "Quit". **Quit stops Sky listening for you.** Open Sky again to bring it back.
 - With Reduce Motion on, it only fades.
 
@@ -64,10 +66,13 @@ It can show the **7-day limit that your own Codex reports for your ChatGPT accou
 ## Good to know
 
 - **Skydive's listening uses your allowance, even in silence.** Say "Close Sky" when you're done. Sky's own listening uses none.
-- **After half your weekly or 5-hour allowance, Skydive pauses and asks whether to go on.** Sky tells you what's left and leaves the answer to you: press Continue in Skydive. Saying "Open Sky" again doesn't answer it, because a misheard phrase must not be able to spend your allowance. **To have Sky press Continue for you every time, right-click the square and choose "Keep going past Skydive's pause".** That is off unless you turn it on, and with it on, anything Sky takes for "Open Sky" goes past the pause. With nothing left, Sky never answers either way, because going on could spend credits.
+- **After half your weekly or 5-hour allowance, Skydive pauses and asks whether to go on.** Sky tells you what's left and leaves the answer to you: press Continue in Skydive. Saying "Open Sky" again doesn't answer it, because a misheard phrase must not be able to spend your allowance. **To have Sky press Continue for you every time, right-click the square and choose "Keep going past Skydive's pause".** That is off unless you turn it on, and with it on, anything Sky takes for "Open Sky" or "Sky, are you there?" goes past the pause. The phrases without Sky's name never do. With nothing left, Sky never answers either way, because going on could spend credits.
 - **"Close Sky" quits the Skydive that is running when you say it.** If Skydive appears just afterwards, for example because you said "Open Sky" a moment before, Sky leaves it open and says so: it can't know whether you or it started that one. Say "Close Sky" again.
 - **Skydive can take a while to quit.** If you say "Open Sky" meanwhile, Sky waits up to 25 seconds for it to go and then opens it afresh. If it still hasn't gone, Sky turns its voice on and says that it may still close, because it can't know whether that quit will still happen.
-- **That needs one more Allow, under Accessibility.** Sky asks for it the first time Skydive pauses or its voice is off, so it can press *Continue* or *Start Voice*.
+- **That needs one more Allow, under Accessibility.** Sky asks for it the first time Skydive pauses or its voice is off, so it can press *Continue* or *Start Voice*. If the list already shows Sky switched on and nothing happens, remove Sky from it with the minus button and say "Open Sky" again.
+- **"Sky, are you there?" is for a Skydive that has gone quiet.** "Open Sky" does the same and is heard more often. Say it after a short silence: straight after other talk the name can be cut off, and then it counts only as "Are you there?". If Skydive is closed, the square says so. "Hey Sky, are you there?" works as "Hey Sky".
+- **In those 90 seconds anyone's "Are you there?" turns voice back on,** and so does a recording's, also after you stopped voice yourself. Say "Close Sky" if you want it off. Whether Sky notices the real Skydive's voice stopping hasn't been tried yet; if it doesn't, these phrases do nothing.
+- "Sky, you there?", "You there?" and "Hello?" are not phrases. In the tests they were too close to ordinary talk, or heard too rarely.
 - Sky starts when you log in. You can turn that off in System Settings > General > Login Items.
 - **Updating:** install it again the same way. The installer first says what it will do, and keeps a checked copy of the Sky you had; `sh install.sh rollback` puts it back. It never deletes earlier copies: they stay in `Sky backups` until you delete them.
 - **Unless you sign it with a certificate of your own, macOS treats each update as a new app.** It asks for the microphone again, and the Accessibility switch looks on but does nothing until Sky is removed from that list and added again. A certificate named "Sky Signing" in your keychain avoids this from then on; [UPDATE-PLAN.md](UPDATE-PLAN.md) says how. That route has not been tried yet.
