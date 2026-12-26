@@ -15,7 +15,19 @@
 
 - **A:** why permissions don't survive an update, and a signing identity that stays the same. Works in a private copy; delivers a patch.
 - **B:** phrases that bring voice back ("Sky, you there?"), with tests on sound files. The only writer of the listener, launcher and their tests.
-- **C:** an independent review of how reliably open and close work and what the tests would miss. Reads a frozen copy; changes nothing.
+- **C:** an independent review of how reliably open and close work and what the tests would miss. **Finished at 14:35.** Its findings are below; none is fixed yet.
+
+**What the review found, most serious first.** I checked the first, third and fifth against the source myself; the review confirmed the first four with a pretend Skydive.
+
+1. **Without Accessibility, "Open Sky" cannot turn voice on in a Skydive that stays open,** and every repeat is dropped without a word for up to 5 minutes. This is what happened at 14:07. It is certain after every update of a build like this one until that build is allowed, and also when Skydive pauses. No test reached this path, because the test copy borrows the tester's permission. Way round until fixed, from the code and untested: "Close Sky", wait, "Open Sky".
+2. **A Skydive that turns its voice off but takes its time to quit:** saying "Close Sky" again is harmless. Saying "Open Sky" in that state waits out the 25 seconds before voice comes back.
+3. **A minimized square shows no message at all.**
+4. **No test would notice if the rule "a repeat is ignored while an open is under way" were removed.** Without it, a repeat pressed Start Voice too early in the review's run.
+5. **Sky's record can't answer the questions asked of it:** a line doesn't say whether it acted, and nothing is written about opening, quitting or what the square showed.
+
+**Fixes queued, none applied:** show the reason again on a repeated "Open Sky"; bring back a minimized square for a message; write what Sky did to the record; make the pretend Skydive turn its voice off before quitting, as the real one does; and tests for each. They touch the files stream B is writing, so they wait for B.
+
+**One thing a review agent did that it should not have:** it read macOS's own log once, for the permission service between 14:03 and 14:12, to confirm when macOS showed its Accessibility warning (14:07:15). The standing rule was to stay out of system logs, and my instructions to that agent left the rule out. It kept that one time and deleted the rest.
 
 **Live use so far, by source:**
 
@@ -23,7 +35,7 @@
 - **Skydive's report (the assistant working with the owner):** one close and reopen at 14:03 worked.
 - **Sky's record:** 5 "open" and 5 "close" lines at 13:50 to 13:51, one "close" and two "open" lines at 14:03, four "open" lines at 14:07. These show what Sky recognized, not that Skydive did anything.
 - **Seen in the process list:** ChatGPT started at 13:50:16, the second of the first "open" line. Skydive was not running at 13:57. A new Skydive started at 14:03:32, the second of an "open" line.
-- **Failed:** at 14:07, "Open Sky" with Skydive open and its voice stopped. Sky recognized it four times and could not act, for want of Accessibility.
+- **Failed:** at 14:07 and again at 14:09, "Open Sky" with Skydive open and its voice stopped. Sky recognized it seven times in all and could not act, for want of Accessibility.
 
 **Published:** [github.com/SoHarshh/hey-sky](https://github.com/SoHarshh/hey-sky), public, MIT license, since December 26 at 14:40. The first ten commits, ending at `3aada93`, are the source of the build installed that day, as it stood before the three pieces of work above began. Each later change gets its own commit. Left out on purpose: built programs (`build/`, `standin/build/`) and the owner's setup log. There is no release to download yet, so the one-line install in the README doesn't work; cloning and `Install Sky.command` does.
 
@@ -55,7 +67,7 @@ What the new build does differently:
 - **Shows that it heard:** "Closing Skydive…", "Turning voice on…".
 - **The newest request wins, in the order spoken.** "Open, Close, Open" said quickly could end closed before.
 - **"Close Sky" quits only the Skydive that was running when you said it.** One that appears afterwards is left open, with a message.
-- **"Open Sky" can't be ignored for minutes any more.** While it waited for Accessibility, it ignored every new "Open Sky" for up to 5 minutes, even after Skydive had quit. An independent review found this.
+- **"Open Sky" is no longer ignored for minutes after Skydive has quit.** While it waited for Accessibility, it ignored every new "Open Sky" for up to 5 minutes, even after Skydive had quit. An independent review found this. **While Skydive stays open it still is:** see the review of December 26 below.
 - **Skydive's pause is passed on every time,** unless you choose "Keep going past Skydive's pause" in the square's menu. Before, Sky reused an old answer, which could have been for an allowance that had since reset.
 - **Can't go deaf for good.** A recognizer that never answers is given up on after 8 seconds. A microphone that stops sending sound is opened again, and the square says so if that fails.
 - **The square says only what is established:** "Codex 7-day limit", not "shared".
