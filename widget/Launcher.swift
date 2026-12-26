@@ -256,18 +256,36 @@ final class Launcher {
             }
             guard !pressed else { throw Problem(message: "Voice may not be on. Look at Skydive.") }
             try checkMac()
+            // Found and pressed with nothing in between. Skydive can still change
+            // the item in that instant: macOS has no way to press only if it still
+            // says Start Voice. If the press then stops a voice that had just come
+            // on, the look below finds it off, and Sky says so and presses no more.
             guard let start = menuItem("Start Voice") else {
                 throw Problem(message: "Skydive's menu isn't clear. Look at Skydive.")
             }
-            if !opened { note("Turning voice on…") } // The only sign that Sky heard, with Skydive already open.
-            Self.record("pressing Start Voice")
-            guard AXUIElementPerformAction(start, kAXPressAction as CFString) == .success else {
-                throw Problem(message: "Voice may not be on. Look at Skydive.")
-            }
+            let done = AXUIElementPerformAction(start, kAXPressAction as CFString)
+            Self.record("pressed Start Voice")
+            guard done == .success else { throw Problem(message: "Voice may not be on. Look at Skydive.") }
             pressed = true
+            if !opened { note("Turning voice on…") } // The only sign that Sky heard, with Skydive already open.
             let since = ContinuousClock.now
             state = try await settle(10)
             Self.record("voice is \(state.name) " + Self.seconds(since: since) + " after the press")
+            // Sky pressed although this Skydive had only just opened, because Start
+            // Voice was on offer. No start that was watched offered it, but if one
+            // does and then brings voice on as a switch would, it turns off what
+            // the press turned on. Sky presses once only. So it watches for the 12
+            // seconds it would otherwise have waited, and says so if voice goes.
+            let left = looked + .seconds(12) - ContinuousClock.now
+            if opened, state == .on, left > .zero,
+               try await wait(Double(left.components.seconds) + 1, until: {
+                   !self.voiceIsOn || self.pause() != nil || self.skydive.running == nil
+               }) {
+                if skydive.running == nil { return }
+                if let pause = pause() { state = .paused(pause); continue }
+                Self.record("voice went off again " + Self.seconds(since: since) + " after the press")
+                throw Problem(message: "Skydive's voice went off again. Say “Open Sky” once more.")
+            }
         }
     }
 
@@ -552,6 +570,10 @@ final class Launcher {
             guard AudioObjectGetPropertyData(program, &place, 0, nil, &size, &value) == noErr else { return "" }
             return value?.takeRetainedValue() as String? ?? ""
         }
+        #if TESTING // The pretend Skydive records nothing. The real one, if it is open, is not this test's.
+        return programs.filter(isRecording).map(name).contains { $0.hasPrefix(skydive.id) }
+        #else
         return programs.filter(isRecording).map(name).contains { $0.hasPrefix(skydive.id) || $0 == "com.apple.replayd" }
+        #endif
     }
 }

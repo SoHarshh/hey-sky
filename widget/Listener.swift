@@ -27,7 +27,8 @@ enum Phrase: String { case open, close }
 /// `defaults write local.hey-sky.sky diagnose -bool true`. Then
 /// ~/Library/Logs/Sky.log gets one line for each sound that was tried: the
 /// time, which burst of sound it was from, how long and how loud it was,
-/// whether it was a phrase, and whether it was passed on to be acted on. And
+/// whether it was a phrase, whether it was passed on to be acted on, and how
+/// long after the pause that ended the sound Sky knew. And
 /// one line for each thing the launcher did and each message it showed, with
 /// any usage figure left out. Never the sound, and never any words that were
 /// heard.
@@ -366,7 +367,7 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
     @MainActor private var turn = 0
     private var soundTurn = 0 // On `queue`: the turn that sound arriving now belongs to.
     private var recognizing = false
-    private var waiting: [Bursts.Heard] = []
+    private var waiting: [(heard: Bursts.Heard, at: ContinuousClock.Instant)] = []
     private var acted: (burst: Int, phrase: Phrase)?
     // Two things can leave Sky unable to hear, and either can end first. On `queue`.
     private var deaf = false // Recognizers have stopped answering.
@@ -526,7 +527,8 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
     /// Runs on `queue`. While one is being recognized, only the latest 3 others wait.
     private func take(_ samples: [Int16]) {
         lastSound = clock()
-        waiting = (waiting + bursts.add(samples)).suffix(3)
+        let now = ContinuousClock.now // When the pause that ended each of these was heard.
+        waiting = (waiting + bursts.add(samples).map { ($0, now) }).suffix(3)
         for burst in bursts.wentOn {
             Record.add("burst \(burst): longer than a phrase, so from here only what follows a pause in it is tried")
         }
@@ -542,10 +544,11 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
             tellIfHearingChanged()
         }
         if deaf { return waiting = [] }
-        let found = waiting.removeFirst(), began = soundTurn
+        let (found, cut) = waiting.removeFirst(), began = soundTurn
         recognizing = true
         Task {
             let phrase = await recognize(found.sounds)
+            let took = (ContinuousClock.now - cut).components
             queue.async { [self] in
                 // One burst acts once, however often the phrase is repeated in it.
                 let isRepeat = phrase != nil && acted?.burst == found.burst && acted?.phrase == phrase
@@ -554,7 +557,8 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
                     return String(format: "%.1f s at %.0f dB", Double(sound.count) / Double(Bursts.rate), 20 * log10(Double(peak) / 32768))
                 }.joined(separator: " and ") + ": " + (phrase?.rawValue ?? "no phrase")
                     + (phrase == nil ? "" : began != soundTurn ? ", too late to act"
-                        : isRepeat ? ", already passed on for this burst" : ", passed on"))
+                        : isRepeat ? ", already passed on for this burst" : ", passed on")
+                    + String(format: ", %.1f s after its pause", Double(took.seconds) + Double(took.attoseconds) / 1e18))
                 guard began == soundTurn else { return } // Listening stopped or started again meanwhile.
                 recognizing = false
                 recognizeNext()

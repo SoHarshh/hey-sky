@@ -6,6 +6,10 @@
 //   voice=on       pretend voice starts by itself, as Skydive's does
 //   voice=after9   it starts by itself 9 seconds after opening. Until then the
 //                  menu has no voice item, as the real Skydive's hasn't while it starts
+//   offer          with voice=after9: Start Voice is on offer meanwhile all the same
+//   voice=toggle9  Start Voice is on offer, and 9 seconds after opening voice is
+//                  switched: on if it was off, and off if a press had turned it on
+//   press=stops    a press leaves voice off, as one landing on Stop Voice would
 //   quit=refuse    declines to quit          quit=slow   quits after 3 seconds
 //   quit=second    declines the first request only
 //   quit=in16      quits 16 seconds after the first request, however often it is asked
@@ -29,13 +33,21 @@ final class QuietApp: NSObject, NSApplicationDelegate {
         let session = NSMenu(title: "Session")
         session.autoenablesItems = false
         if let late = options.firstMatch(of: #/voice=after(\d+)/#).flatMap({ Double($0.1) }) {
+            if options.contains("offer") { session.addItem(voice) }
             DispatchQueue.main.asyncAfter(deadline: .now() + late) {
                 self.voice.title = "Stop Voice"
-                session.addItem(self.voice)
+                if self.voice.menu == nil { session.addItem(self.voice) }
                 self.log("voice came on")
             }
         } else {
             session.addItem(voice)
+        }
+        if let late = options.firstMatch(of: #/voice=toggle(\d+)/#).flatMap({ Double($0.1) }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + late) {
+                let wasOff = self.voice.title == "Start Voice"
+                self.voice.title = wasOff ? "Stop Voice" : "Start Voice"
+                self.log(wasOff ? "voice came on" : "voice went off")
+            }
         }
         let main = NSMenu()
         for menu in [NSMenu(title: "Quiet"), session] {
@@ -53,7 +65,7 @@ final class QuietApp: NSObject, NSApplicationDelegate {
     }
 
     @objc func pressed() {
-        voice.title = voice.title == "Start Voice" ? "Stop Voice" : "Start Voice"
+        voice.title = voice.title == "Start Voice" && !options.contains("press=stops") ? "Stop Voice" : "Start Voice"
         log("press")
     }
 
