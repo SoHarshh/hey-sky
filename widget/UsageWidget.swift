@@ -480,10 +480,20 @@ final class WidgetController: NSObject, NSApplicationDelegate, NSWindowDelegate 
         launcher.close(note: { self.notify($0, for: 40) }) { self.notify($0.problem) }
     }
 
+    /// True while a minimized square is open again to show a message.
+    private var openedForNotice = false
+
     private func notify(_ message: String?, for seconds: Double = 15) {
         noticeEnds?.cancel()
         state.notice = message
-        guard message != nil else { return leaveIfDone() }
+        guard message != nil else {
+            if openedForNotice { toggleMinimized() } // Small again, as the person had it.
+            return leaveIfDone()
+        }
+        if state.minimized { // The dot has no room for words.
+            toggleMinimized()
+            openedForNotice = true
+        }
         if !panel.isVisible || closing {
             show()
             cameByItself = true
@@ -539,6 +549,7 @@ final class WidgetController: NSObject, NSApplicationDelegate, NSWindowDelegate 
     private func show() {
         closing = false
         state.minimized = false
+        openedForNotice = false
         place(center)
         if !panel.isVisible { panel.alphaValue = 0 }
         NSApp.unhideWithoutActivation()
@@ -577,6 +588,7 @@ final class WidgetController: NSObject, NSApplicationDelegate, NSWindowDelegate 
     }
 
     @objc func toggleMinimized() {
+        openedForNotice = false
         state.minimized.toggle()
         if !state.minimized { place(center) } // The square needs more room.
     }

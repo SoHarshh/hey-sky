@@ -643,6 +643,25 @@ end if
 end repeat''')
 
 
+def a_minimized_square_comes_back_for_a_message():
+    # This Skydive declines to quit. The square is minimized to its dot, which
+    # has no room for words. A message opens it, and it is small again afterwards.
+    open_app("voice=on quit=refuse life=75")
+    until(shows, "no square")
+    time.sleep(1.5)
+    assert square_action("Minimize") == "done", "couldn't minimize the square"
+    time.sleep(1.5)
+    assert not says("Unavailable"), "the minimized square still holds words"
+    say("Close Sky")
+    until(lambda: says("Closing Skydive"), "the message wasn't shown while minimized", 12)
+    until(lambda: says("may still be open"), "no message", 40)
+    until(lambda: not says("may still be open"), "the message stayed", 25)
+    time.sleep(1.5)
+    assert shows() and not says("Unavailable"), "didn't go back to being minimized"
+    until(lambda: not running(), "the pretend app outlived its time", 80) # It can't be closed by asking.
+    time.sleep(3.5)
+
+
 def without_accessibility_asking_again_shows_the_reason_again():
     # "ax=0": this copy of Sky acts as if Accessibility weren't allowed. Skydive
     # is open with its voice off, so Sky can only say what it needs, and wait.
@@ -692,7 +711,8 @@ CASES = {
                at_the_pause_a_resume_continues_only_with_the_standing_choice],
     "again": [starts_closed, a_second_open_during_startup_presses_nothing,
               close_said_again_while_skydive_is_slow_to_quit, voice_goes_off_but_skydive_stays_open_then_open_sky,
-              without_accessibility_asking_again_shows_the_reason_again],
+              without_accessibility_asking_again_shows_the_reason_again,
+              a_minimized_square_comes_back_for_a_message],
 }.get(
     "".join(sys.argv[1:]), # Or the names of single cases, run in the order given.
     [globals()[name] for name in sys.argv[1:]] if sys.argv[1:] and all(name in globals() for name in sys.argv[1:]) else
