@@ -8,6 +8,7 @@
 //   quit=refuse    declines to quit          quit=slow   quits after 3 seconds
 //   quit=second    declines the first request only
 //   quit=in16      quits 16 seconds after the first request, however often it is asked
+//   quit=voiceoff  asked to quit, it turns its voice off and stays open, as Skydive has
 //   stop=6         6 seconds after opening, voice stops by itself
 //   pause=49       a second after opening, voice stops and a window asks whether
 //                  to continue with 49% left, as Skydive does. It asks every time
@@ -75,6 +76,7 @@ final class QuietApp: NSObject, NSApplicationDelegate {
         requests += 1
         log("asked to quit")
         if options.contains("quit=refuse") { return .terminateCancel }
+        if options.contains("quit=voiceoff") { voice.title = "Start Voice"; return .terminateCancel }
         if options.contains("quit=second") && requests == 1 { return .terminateCancel }
         if let late = options.firstMatch(of: #/quit=in(\d+)/#).flatMap({ Double($0.1) }) {
             if requests == 1 { DispatchQueue.main.asyncAfter(deadline: .now() + late) { self.log("quit"); exit(0) } }

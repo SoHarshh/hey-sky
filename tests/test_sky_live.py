@@ -593,6 +593,47 @@ def a_second_open_during_startup_presses_nothing():
     close_and_wait()
 
 
+def close_said_again_while_skydive_is_slow_to_quit():
+    # This Skydive quits 16 seconds after the first request. Saying "Close Sky"
+    # again meanwhile is harmless, and leaves no warning behind.
+    open_app("voice=on quit=in16")
+    time.sleep(2)
+    before = asked()
+    say("Close Sky")
+    until(lambda: asked() == before + 1, "didn't ask it to quit", 10)
+    until(lambda: says("Closing Skydive"), "didn't say it heard", 8)
+    time.sleep(1.5)
+    say("Close Sky")
+    until(lambda: not running(), "still open", 30)
+    time.sleep(5)
+    assert not running() and not shows(), "left a message behind"
+    (BUILD / "options.txt").write_text("voice=on")
+    say("Open Sky")
+    until(running, "didn't open afterwards", 20)
+    time.sleep(4)
+    assert not says("may still close"), "warned about a Skydive that had gone"
+    close_and_wait()
+
+
+def voice_goes_off_but_skydive_stays_open_then_open_sky():
+    # Asked to quit, this Skydive turns its voice off and stays open, as the real
+    # one has. "Open Sky" then waits out the time a quit is given, turns voice
+    # back on, and says that this Skydive may still close.
+    open_app("voice=on quit=voiceoff life=80")
+    time.sleep(2)
+    before, quits = pressed(), asked()
+    say("Close Sky")
+    until(lambda: asked() == quits + 1, "didn't ask it to quit", 10)
+    time.sleep(2)
+    say("Open Sky")
+    until(lambda: says("Waiting for Skydive to close"), "didn't say it was waiting", 10)
+    until(lambda: count("press") == before[0] + 1, "voice wasn't turned back on", 45)
+    until(lambda: says("may still close"), "no warning", 15)
+    assert running() and pressed() == (before[0] + 1, before[1], before[2])
+    until(lambda: not running(), "the pretend app outlived its time", 90) # It can't be closed by asking.
+    time.sleep(3.5)
+
+
 CASES = {
     "pause": [pause_asks_the_first_time, nothing_sky_hears_or_sees_is_an_answer, pressing_continue_is_the_answer,
               asks_again_every_time, quitting_skydive_is_not_an_answer,
@@ -608,7 +649,8 @@ CASES = {
                resume_with_voice_on_does_nothing, a_resume_never_undoes_a_newer_close,
                are_you_there_counts_only_just_after_voice_stopped, at_the_pause_a_resume_is_not_an_answer,
                at_the_pause_a_resume_continues_only_with_the_standing_choice],
-    "again": [starts_closed, a_second_open_during_startup_presses_nothing],
+    "again": [starts_closed, a_second_open_during_startup_presses_nothing,
+              close_said_again_while_skydive_is_slow_to_quit, voice_goes_off_but_skydive_stays_open_then_open_sky],
 }.get(
     "".join(sys.argv[1:]), # Or the names of single cases, run in the order given.
     [globals()[name] for name in sys.argv[1:]] if sys.argv[1:] and all(name in globals() for name in sys.argv[1:]) else
