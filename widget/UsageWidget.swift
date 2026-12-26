@@ -238,7 +238,11 @@ struct WidgetView: View {
 
     private func content(_ status: UsageModel.Status) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            #if TESTING // The copy the tests run shows on the real screen, and says what it is.
+            caption("Test copy, not Sky")
+            #else
             caption(state.notice == nil ? Words.title : "Sky")
+            #endif
             Spacer(minLength: 4)
             if let notice = state.notice {
                 Text(notice).font(.system(size: 12)).minimumScaleFactor(0.75)

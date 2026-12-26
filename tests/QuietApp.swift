@@ -1,5 +1,5 @@
 // A pretend Skydive for the tests. No Dock icon, sound, microphone or network,
-// and a window only when it pretends to pause. It has a Session menu with Start Voice or Stop Voice, reads
+// and a window only when it pretends to pause, which says that it is a test. It has a Session menu with Start Voice or Stop Voice, reads
 // options.txt and writes events.log beside itself, and quits after 90 seconds
 // ("life=200": after 200).
 //
@@ -71,10 +71,13 @@ final class QuietApp: NSObject, NSApplicationDelegate {
 
     func pause(_ text: String) {
         voice.title = "Start Voice"
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 320, height: 40),
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 470, height: 40),
                             styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false)
         let button = NSButton(title: "Continue", target: self, action: #selector(goOn))
-        panel.contentView = NSStackView(views: [NSTextField(labelWithString: text), button])
+        // It shows on the real screen, so it says that it is a test. Sky looks for
+        // the text that begins with "Paused", as Skydive's does.
+        panel.contentView = NSStackView(views: [NSTextField(labelWithString: "Test, not Skydive:"),
+                                                NSTextField(labelWithString: text), button])
         panel.hidesOnDeactivate = false
         panel.orderFrontRegardless()
         window = panel

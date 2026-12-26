@@ -30,7 +30,7 @@
 
 **A certificate made on the Mac kept the microphone permission across updates** on the one Mac where it was tried. Whether it keeps Accessibility across an update is not confirmed. [UPDATE-PLAN.md](UPDATE-PLAN.md) has the steps.
 
-**The launcher tests draw on the screen.** They run a copy of Sky and a pretend Skydive: a square at the top right with messages such as "Closing Skydive…", and for the pause set a bar at the bottom left saying "Paused" with a made-up figure. Someone using the Mac will take these for faults in Sky or Skydive. Tell them first.
+**The launcher tests draw on the screen.** They run a copy of Sky and a pretend Skydive: a square at the top right with messages such as "Closing Skydive…", and for the pause set a bar at the bottom left saying "Paused" with a made-up figure. Both now say that they are tests, but someone using the Mac may still take them for faults in Sky or Skydive. Tell them first.
 
 **Open questions:** whether "Close Sky" should quit Skydive or only stop its voice, which would make "Open Sky" take about a second; whether the figure should refresh every 30 seconds instead of 2 minutes; and a download, so that the one-line install works.
 
