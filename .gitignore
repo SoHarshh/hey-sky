@@ -2,8 +2,9 @@
 build/
 standin/build/
 
-# The owner's own setup notes.
+# The owner's own setup notes, and notes about one Mac and its sessions.
 Setup log.txt
+LOCAL-NOTES.md
 
 # macOS and Python leftovers.
 .DS_Store
