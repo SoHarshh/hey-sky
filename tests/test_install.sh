@@ -3,9 +3,12 @@
 # real one. Because SKY_FOLDER is set, the installer only writes in SKY_LOG what
 # it would ask of macOS, so Sky isn't opened and no permission or setting is
 # touched. The "download" is a local file. Nothing is written in the project.
+# The keychain is a pretend one, so no real certificate is read, used or made.
 #     sh tests/test_install.sh
 set -eu
 cd "$(dirname "$0")/.."
+unset SKY_IDENTITY SKY_FLAGS
+swiftc=$(command -v swiftc)
 work=$(mktemp -d)
 standin=''
 trap '[ -z "$standin" ] || kill -9 "$standin" 2>/dev/null; rm -rf "$work"' EXIT
@@ -23,6 +26,52 @@ for tool in tccutil open defaults; do
   printf '#!/bin/sh\necho "%s $*" >>"%s"\n' "$tool" "$work/reached" >"$work/bin/$tool"
 done
 printf '#!/bin/sh\necho "$*" >>"%s"\ncase "$*" in *http*) exit 22 ;; esac\nexec /usr/bin/curl "$@"\n' "$work/curl" >"$work/bin/curl"
+# A pretend keychain. "$work/keychain" lists the names of the certificates it
+# holds. Reading that list is all that may be asked of it. Signing with one of
+# them writes its name inside the app and signs ad hoc, and codesign then
+# answers for that app as it would for a certificate. "$work/cert" stands for
+# which certificate has the name, and "$work/deny" for a key that can't be used.
+cat >"$work/bin/security" <<END
+#!/bin/sh
+echo "\$*" >>"$work/security"
+[ "\$*" = "find-identity -p codesigning" ] || { echo "security \$*" >>"$work/reached"; exit 1; }
+while IFS= read -r name; do
+  echo "  1) 0123456789ABCDEF0123456789ABCDEF01234567 \"\$name\" (CSSMERR_TP_NOT_TRUSTED)"
+done <"$work/keychain"
+END
+cat >"$work/bin/codesign" <<END
+#!/bin/sh
+for app; do :; done
+mark="\$app/Contents/Resources/signer"
+case "\$*" in
+  "--force --sign - "*) ;;
+  "--force --sign "*)
+    echo "\$*" >>"$work/signed"
+    grep -qxF "\$3" "$work/keychain" && [ ! -e "$work/deny" ] || { echo "\$3: no identity found" >&2; exit 1; }
+    mkdir -p "\$app/Contents/Resources"
+    { echo "\$3"; cat "$work/cert"; } >"\$mark"
+    exec /usr/bin/codesign --force --sign - "\$app"
+    ;;
+  "-dvv "*)
+    /usr/bin/codesign "\$@"; status=\$?
+    [ ! -f "\$mark" ] || echo "Authority=\$(head -1 "\$mark")" >&2
+    exit \$status
+    ;;
+  "-d -r- "*)
+    [ ! -f "\$mark" ] || { echo "designated => identifier \"local.hey-sky.sky\" and certificate leaf = H\"\$(cksum <"\$mark" | cut -d' ' -f1)\""; exit 0; }
+    ;;
+esac
+exec /usr/bin/codesign "\$@"
+END
+# A stand-in compiler for the checks of who signs. When "$work/quick" names a
+# ready program it hands that over, to save compiling Sky again and again.
+cat >"$work/bin/swiftc" <<END
+#!/bin/sh
+[ -e "$work/quick" ] || exec "$swiftc" "\$@"
+for out; do :; done
+cp "\$(cat "$work/quick")" "\$out"
+END
+: >"$work/keychain"; echo 1 >"$work/cert"
 chmod +x "$work"/bin/*
 PATH="$work/bin:$PATH"
 
@@ -128,7 +177,7 @@ rm -rf "$good"; ditto "$work/good" "$good"
 echo "Where Sky comes from"
 # A pretend project. Its build step hands over a ready copy, to save compiling.
 mkdir -p "$work/project/widget" "$work/empty"
-printf '#!/bin/sh\nditto "%s" "$2"\n' "$work/1/Sky.app" >"$work/project/widget/build.sh"
+printf '#!/bin/sh\n[ "$1" != signer ] || exit 0\nditto "%s" "$2"\n' "$work/1/Sky.app" >"$work/project/widget/build.sh"
 : >"$work/curl"; before=$(state)
 export SKY_SOURCE="$work/project"; run
 check "a downloaded Sky isn't replaced by a local build unasked" '[ $status != 0 ] && grep -q "switch-source" "$out" && [ "$before" = "$(state)" ]'
@@ -183,6 +232,69 @@ echo "The file to double-click"
 fresh; status=0; "./Install Sky.command" >"$out" 2>&1 || status=$?
 check "double-click builds and installs it, with no download" '[ $status = 0 ] && signed "$app" && [ "$(xattr -p hey-sky.source "$app")" = "built here" ] && [ ! -s "$work/curl" ] && [ "$(cat "$SKY_LOG")" = "open $app --args --installed" ]'
 
+echo "Who signs it"
+# The real build script and installer, with the pretend keychain and compiler.
+holds() { : >"$work/keychain"; for name; do echo "$name" >>"$work/keychain"; done; : >"$work/signed"; }
+signer() { env "$@" sh widget/build.sh signer; }
+by() { codesign -dvv "$1" 2>&1 | sed -n 's/^Authority=//p'; }
+quick() { echo "$work/tiny$1" >"$work/quick"; }
+for n in 1 2; do echo "int main(void) { return $n; }" >"$work/tiny$n.c"; cc -o "$work/tiny$n" "$work/tiny$n.c"; done
+holds
+check "with no certificate in the keychain, a build is ad hoc" '[ -z "$(signer)" ]'
+holds "Sky Signing 2" "Other"
+check "a certificate with a longer name isn't taken for it" '[ -z "$(signer)" ]'
+holds "Other" "Sky Signing"
+check "a certificate named Sky Signing signs the build" '[ "$(signer)" = "Sky Signing" ]'
+check "SKY_IDENTITY names another, or none" '[ "$(signer SKY_IDENTITY=Other)" = Other ] && [ -z "$(signer SKY_IDENTITY=-)" ] && [ -z "$(signer SKY_IDENTITY=)" ] && [ -z "$(signer SKY_IDENTITY=Missing)" ]'
+check "a test build, with its pretend microphone, is never signed by it" '[ -z "$(signer SKY_FLAGS=-DTESTING)" ]'
+check "asking who would sign only reads the list, and signs nothing" '[ "$(sort -u "$work/security")" = "find-identity -p codesigning" ] && [ ! -s "$work/signed" ]'
+quick 1; built="$work/built/Sky.app"
+sh widget/build.sh sky "$built" >"$out" 2>&1
+check "the build is signed by the certificate, and says so" 'signed "$built" && [ "$(by "$built")" = "Sky Signing" ] && grep -q "signed by \"Sky Signing\"" "$out" && [ "$(cat "$work/signed")" = "--force --sign Sky Signing $built" ]'
+holds; sh widget/build.sh sky "$built" >"$out" 2>&1
+check "with no certificate it is signed ad hoc, as before" 'signed "$built" && [ -z "$(by "$built")" ] && grep -q "signed ad hoc" "$out" && [ ! -s "$work/signed" ]'
+holds "Sky Signing"; : >"$work/deny"; status=0
+sh widget/build.sh sky "$built" >"$out" 2>&1 || status=$?
+rm "$work/deny"
+check "a certificate that can't sign stops the build. It never drops to ad hoc" '[ $status != 0 ] && grep -q "couldn.t sign" "$out" && [ ! -e "$built" ]'
+
+export SKY_SOURCE="$PWD"
+fresh; holds; run
+check "a first install with no certificate says it is signed ad hoc" '[ $status = 0 ] && grep -q "signed ad hoc" "$out" && grep -q "asks for the microphone" "$out" && [ -z "$(by "$app")" ]'
+holds "Sky Signing"; quick 2; before=$(state); run --dry-run
+check "the first update with a certificate says macOS asks one more time" 'grep -q "signed by the certificate \"Sky Signing\"" "$out" && grep -q "this one time" "$out" && grep -q "Microphone: expect" "$out" && grep -q "tidier" "$out" && grep -q "login password" "$out" && [ "$before" = "$(state)" ]'
+: >"$SKY_LOG"; run
+check "that update is signed by it, and resets nothing unasked" '[ $status = 0 ] && [ "$(by "$app")" = "Sky Signing" ] && [ -z "$(by "$(newest)")" ] && [ "$(cat "$SKY_LOG")" = "open $app --args --installed" ] && tail -1 "$out" | grep -q "Choose Allow"'
+quick 1; run --dry-run
+check "the next update says macOS should keep the permissions" 'grep -q "keep its permissions and not ask again" "$out" && ! grep -q "Microphone: expect" "$out"'
+run
+check "and it doesn't say to allow the microphone again" '[ $status = 0 ] && [ "$(by "$app")" = "Sky Signing" ] && [ "$(tail -1 "$out")" = "Sky is installed. Say \"Open Sky\"." ]'
+run rollback --dry-run
+check "a rollback to a copy signed by it says the same" 'grep -q "signed by the certificate \"Sky Signing\"" "$out" && grep -q "keep its permissions and not ask again" "$out"'
+echo 2 >"$work/cert"; quick 2; run
+check "another certificate with the same name is told apart once the build is here" '[ $status = 0 ] && grep -q "another one" "$out" && grep -q "Microphone: expect" "$out" && tail -1 "$out" | grep -q "Choose Allow"'
+quick 1; : >"$SKY_LOG"; run --reset-permissions
+check "with --reset-permissions it says macOS will ask anew" '[ $status = 0 ] && grep -q "signed by the certificate" "$out" && grep -q "macOS then asks for the microphone" "$out" && [ "$(logged "tccutil reset All local.hey-sky.sky")" = 1 ]'
+holds; quick 2; before=$(state); run --dry-run
+check "when the certificate is gone it says so, and that macOS will ask again" 'grep -q "signed ad hoc" "$out" && grep -q "signed by \"Sky Signing\", and this copy isn.t" "$out" && grep -q "Microphone: expect" "$out" && [ "$before" = "$(state)" ]'
+run; run rollback --dry-run
+check "a rollback from an ad hoc copy to a signed one says macOS will ask" '[ -z "$(by "$app")" ] && grep -q "signed by the certificate \"Sky Signing\"" "$out" && grep -q "Microphone: expect" "$out"'
+mkdir -p "$work/liar/widget"
+printf '#!/bin/sh\n[ "$1" != signer ] || { echo "Sky Signing"; exit; }\nditto "%s" "$2"\n' "$work/1/Sky.app" >"$work/liar/widget/build.sh"
+before=$(state); SKY_SOURCE="$work/liar"; run
+check "a build that isn't signed the way the installer said is refused" '[ $status != 0 ] && grep -q "signed the way" "$out" && [ "$before" = "$(state)" ]'
+unset SKY_SOURCE; echo 1 >"$work/cert"; holds "Sky Signing"
+for n in 1 2; do
+  quick $n; sh widget/build.sh sky "$work/by$n/Sky.app" >/dev/null
+  ditto -c -k --keepParent "$work/by$n/Sky.app" "$work/by$n.zip"
+done
+rm "$work/quick"; holds
+fresh; offer by1; run; offer by2; run --dry-run
+check "a download can't say how it is signed until it is here" 'grep -q "shows once it is downloaded" "$out" && grep -q "Unless the same certificate" "$out"'
+run
+check "a download signed by the same certificate as the Sky in place keeps them" '[ $status = 0 ] && is "$app" by2 && grep -q "signed by the certificate \"Sky Signing\"" "$out" && grep -q "signed by it too" "$out" && [ "$(tail -1 "$out")" = "Sky is installed. Say \"Open Sky\"." ]'
+check "nothing but the list of certificates was asked of the keychain" '[ "$(sort -u "$work/security")" = "find-identity -p codesigning" ]'
+
 echo "Left alone"
 fresh; mkdir -p "$app/Contents"; echo keep >"$app/keep"; before=$(state)
 run; one=$status; run remove; two=$status; run rollback
@@ -190,7 +302,7 @@ check "another app named Sky is left alone" '[ $one != 0 ] && [ $two != 0 ] && [
 fresh; offer 1; size=$(wc -c <install.sh)
 for cut in 1500 6000 $(seq $((size - 15)) $((size - 2))); do head -c "$cut" install.sh | sh >/dev/null 2>&1 || true; done
 check "an installer cut short does nothing" '[ ! -e "$SKY_FOLDER" ] && [ ! -s "$SKY_LOG" ]'
-check "the real tccutil, open and defaults were never reached" '[ ! -e "$work/reached" ]'
+check "the real tccutil, open, defaults and keychain were never reached" '[ ! -e "$work/reached" ]'
 
 echo "$passed passed, $failed failed"
 [ "$failed" = 0 ]

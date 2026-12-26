@@ -18,18 +18,22 @@
 # Add --dry-run to read what would happen. It changes nothing.
 #
 # A first install is one step. It puts Sky in your own Applications folder and
-# opens it. It needs no password. macOS then asks whether Sky may use the
-# microphone. Sky also adds itself to your login items, so it is ready after a
+# opens it. It needs no password, unless a certificate of yours signs it: then
+# macOS may ask for your login password to use its key. macOS then asks whether
+# Sky may use the microphone. Sky also adds itself to your login items, so it is ready after a
 # restart.
 #
 # An update says what it will do, then copies the Sky you have to "Sky backups"
 # beside it and checks that copy before it replaces anything. Rollback puts the
 # newest backup back.
 #
-# Sky isn't signed with a paid Apple certificate, so macOS ties its permissions
-# to the exact build, and an update loses them. macOS asks for the microphone
-# again. The Accessibility switch can look on but do nothing, until Sky is taken
-# off that list and added again. Nothing is reset for you. Add
+# macOS knows Sky again by the certificate that signed it. Built here with a
+# certificate named "Sky Signing" in your keychain, Sky keeps its permissions
+# from one update to the next. With no certificate Sky is signed ad hoc, and
+# macOS ties its permissions to the exact build, so an update loses them. macOS
+# asks for the microphone again. The Accessibility switch can look on but do
+# nothing, until Sky is taken off that list and added again. Each run says which
+# of the two to expect. No certificate is made for you and nothing is reset. Add
 # --reset-permissions to have macOS forget all of Sky's permissions and ask anew.
 main() {
   set -eu
@@ -74,9 +78,14 @@ sky_install() {
   if [ -n "$here" ]; then
     kind="built here"
     how="Build Sky from the source in \"$here\". Nothing is downloaded."
+    signer=$(cd "$here" && sh widget/build.sh signer 2>/dev/null) || signer=''
+    [ -z "$signer" ] || how="$how
+  - Sign it with the certificate \"$signer\". macOS may ask for your login password,
+    to use its key."
   else
     kind=downloaded
     how="Download Sky from $download"
+    signer='?'
     case $download in # The placeholder could be someone else's account.
       *OWNER*) refuse "Sky isn't published yet. In the project folder, double-click \"Install Sky.command\"." ;;
     esac
@@ -89,6 +98,7 @@ sky_install() {
       refuse "The Sky you have was $had. This would replace it with one that is $kind. Add --switch-source if you mean that."
   fi
 
+  keep
   tell "$([ -e "$app" ] && echo Updating || echo Installing) Sky." "$how" "the new Sky"
   [ -z "$dry" ] || return 0
   if [ -n "$here" ]; then
@@ -101,6 +111,21 @@ sky_install() {
   fi
   codesign --verify --strict "$work/Sky.app" 2>/dev/null || refuse "Sky didn't arrive in one piece. Try again."
   [ "$(name "$work/Sky.app")" = "$id" ] || refuse "That isn't Sky."
+  if [ "$signer" = '?' ]; then
+    signer=$(signed_by "$work/Sky.app")
+    keep "$work/Sky.app"
+    signature
+    [ -z "$keeps" ] || echo "The Sky you have is signed by it too, so macOS should keep its permissions."
+  else
+    [ "$(signed_by "$work/Sky.app")" = "$signer" ] || refuse "The new Sky isn't signed the way this said it would be."
+    said=$keeps
+    keep "$work/Sky.app"
+    if [ -n "$said" ] && [ -z "$keeps" ]; then
+      echo "\"$signer\" has the name of the certificate that signed the Sky you have, but it is"
+      echo "another one. So after all:"
+      again
+    fi
+  fi
   xattr -w hey-sky.source "$kind" "$work/Sky.app"
   # The same build keeps its permissions, so it isn't replaced for nothing.
   if [ -z "$reset" ] && [ -e "$app" ] && diff -r "$app" "$work/Sky.app" >/dev/null 2>&1; then
@@ -108,7 +133,11 @@ sky_install() {
     return
   fi
   change
-  echo "Sky is installed. Choose Allow when it asks for the microphone, then say \"Open Sky\"."
+  if [ -n "$keeps" ]; then
+    echo "Sky is installed. Say \"Open Sky\"."
+  else
+    echo "Sky is installed. Choose Allow when it asks for the microphone, then say \"Open Sky\"."
+  fi
 }
 
 sky_rollback() {
@@ -118,6 +147,8 @@ sky_rollback() {
   done
   [ -n "$last" ] || refuse "There's no backup to put back."
   whole "$last" || refuse "The newest backup is damaged: $last"
+  signer=$(signed_by "$last")
+  keep "$last"
   tell "Putting back an earlier Sky." "Take the copy in \"$last\"." "that earlier Sky"
   [ -z "$dry" ] || return 0
   ditto "$last" "$work/Sky.app"
@@ -165,20 +196,66 @@ tell() {
   fi
   [ -z "$reset" ] || echo "  - $forgets"
   echo "  - Put $3 in \"$app\" and open it."
+  signature
   if [ -n "$reset" ] || [ ! -e "$app" ]; then
     echo "macOS then asks for the microphone as Sky opens: choose Allow. It asks for"
     echo "Accessibility the first time Skydive pauses or its voice is off."
+  elif [ -n "$keeps" ]; then
+    echo "No permission is reset. The Sky you have is signed by it too, so macOS should"
+    echo "keep its permissions and not ask again."
   else
-    echo "No permission is reset. macOS ties Sky's permissions to the exact build, so:"
-    echo "  - Microphone: expect macOS to ask again as Sky opens. Choose Allow."
-    echo "  - Accessibility: the Sky switch can look on but do nothing. If Sky can't"
-    echo "    press Continue or Start Voice, open System Settings > Privacy & Security >"
-    echo "    Accessibility, remove Sky with the minus button, and turn it on again"
-    echo "    when Sky asks."
+    old=$(signed_by "$app")
+    case $signer in
+      '')
+        [ -z "$old" ] || echo "The Sky you have is signed by \"$old\", and this copy isn't."
+        echo "No permission is reset. macOS ties Sky's permissions to the exact build, so:"
+        ;;
+      '?') echo "No permission is reset. Unless the same certificate signed the Sky you have:" ;;
+      *) echo "No permission is reset. The Sky you have isn't signed by it, so this one time:" ;;
+    esac
+    again
     echo "To have macOS forget Sky's permissions and ask anew, add --reset-permissions."
+    case $signer in '' | '?') ;; *)
+      echo "That is the tidier way for this one change. Later updates signed by"
+      echo "\"$signer\" should keep the permissions."
+      ;;
+    esac
   fi
   [ ! -e "$app" ] || echo "To go back afterwards, run this again with the word rollback."
   [ -z "$dry" ] || echo "This was a dry run. Nothing was changed."
+}
+
+again() { # What to expect when macOS doesn't take the new copy for the old one.
+  echo "  - Microphone: expect macOS to ask again as Sky opens. Choose Allow."
+  echo "  - Accessibility: the Sky switch can look on but do nothing. If Sky can't"
+  echo "    press Continue or Start Voice, open System Settings > Privacy & Security >"
+  echo "    Accessibility, remove Sky with the minus button, and turn it on again"
+  echo "    when Sky asks."
+}
+
+# macOS knows an app again by its designated requirement. With a certificate
+# that is "signed by this one". Ad hoc, it is "exactly this build". $signer is
+# the name on the new copy's certificate, nothing for ad hoc, or "?" for a
+# download that isn't here yet. $keeps is set when macOS should take the new
+# copy, $1, for the Sky in place. Until the copy is here, the name has to do.
+signed_by() { codesign -dvv "$1" 2>&1 | sed -n 's/^Authority=//p' | head -1; }
+requires() { codesign -d -r- "$1" 2>/dev/null | sed -n 's/^.*designated => //p'; }
+keep() {
+  keeps=''
+  case $signer in '' | '?') return 0 ;; esac
+  [ -z "$reset" ] && [ -e "$app" ] || return 0
+  if [ -n "${1:-}" ]; then
+    [ "$(requires "$app")" != "$(requires "$1")" ] || keeps=yes
+  elif [ "$(signed_by "$app")" = "$signer" ]; then
+    keeps=yes
+  fi
+}
+signature() {
+  case $signer in
+    '') echo "This copy is signed ad hoc, with no certificate." ;;
+    '?') echo "How this copy is signed shows once it is downloaded." ;;
+    *) echo "This copy is signed by the certificate \"$signer\"." ;;
+  esac
 }
 
 # Puts the checked copy in $work where Sky lives. Until the backup is checked,
