@@ -4,6 +4,7 @@
     python3 -B tests/test_sky_live.py pause    Skydive's pause at half the allowance
     python3 -B tests/test_sky_live.py order    requests that overtake each other
     python3 -B tests/test_sky_live.py resume   "Sky, are you there?" and "Are you there?"
+    python3 -B tests/test_sky_live.py again    a phrase said again while Sky is still at work
 
 Each takes a minute or two and shows a small square at the top right. The copy
 opens the pretend app in the background, so it never takes the keyboard. The copy has a
@@ -575,6 +576,23 @@ def at_the_pause_a_resume_continues_only_with_the_standing_choice():
     assert pressed() == (before[0], before[1] + 1, before[2] + 1), "could have spent credits"
 
 
+def a_second_open_during_startup_presses_nothing():
+    # Voice comes on by itself 9 seconds after this Skydive opens. "Open Sky" is
+    # said again 2 seconds in. Asked afresh, Sky would give a Skydive that is
+    # already running 1 second, find voice off, and press Start Voice.
+    (BUILD / "options.txt").write_text("voice=after9")
+    before, came = pressed(), count("voice came on")
+    say("Open Sky")
+    until(lambda: count("launched") == before[2] + 1, "didn't open", 20)
+    time.sleep(2)
+    say("Open Sky")
+    until(lambda: count("voice came on") == came + 1, "the pretend voice never came on", 20)
+    time.sleep(4)
+    assert pressed() == (before[0], before[1], before[2] + 1), "pressed while voice was still coming on by itself"
+    (BUILD / "options.txt").write_text("voice=on")
+    close_and_wait()
+
+
 CASES = {
     "pause": [pause_asks_the_first_time, nothing_sky_hears_or_sees_is_an_answer, pressing_continue_is_the_answer,
               asks_again_every_time, quitting_skydive_is_not_an_answer,
@@ -590,6 +608,7 @@ CASES = {
                resume_with_voice_on_does_nothing, a_resume_never_undoes_a_newer_close,
                are_you_there_counts_only_just_after_voice_stopped, at_the_pause_a_resume_is_not_an_answer,
                at_the_pause_a_resume_continues_only_with_the_standing_choice],
+    "again": [starts_closed, a_second_open_during_startup_presses_nothing],
 }.get(
     "".join(sys.argv[1:]), # Or the names of single cases, run in the order given.
     [globals()[name] for name in sys.argv[1:]] if sys.argv[1:] and all(name in globals() for name in sys.argv[1:]) else
