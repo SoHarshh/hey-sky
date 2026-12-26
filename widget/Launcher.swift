@@ -232,7 +232,9 @@ final class Launcher {
         // Voice takes a few seconds to connect by itself.
         var state = try await settle(opened ? 12 : 1)
         if state == .off && !mayPress(asking: true) {
-            note("Skydive is open, but its voice is off or paused. Allow Sky under Accessibility, so it can turn it on.")
+            // After an update macOS can show Sky as allowed while the permission
+            // belongs to the copy before it. Then there is nothing to switch on.
+            note("Skydive's voice is off or paused. Allow Sky under Accessibility to turn it on. If Sky is already on there, remove it (−) and ask again.")
             waitsForAccess = true
             defer { waitsForAccess = false }
             _ = try await wait(300, until: { self.mayPress() || self.voiceIsOn || self.skydive.running == nil })

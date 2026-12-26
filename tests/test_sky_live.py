@@ -651,7 +651,8 @@ def without_accessibility_asking_again_shows_the_reason_again():
     time.sleep(1)
     before = pressed()
     say("Open Sky")
-    until(lambda: says("Accessibility"), "didn't say what it needs", 15)
+    until(lambda: says("Allow Sky under Accessibility"), "didn't say what it needs", 15)
+    assert says("If Sky is already on there, remove it"), "nothing for someone whose list already shows Sky"
     # The person closes the square and asks again. Sky is still waiting, so it
     # starts nothing new, but the square comes back with the reason.
     assert square_action("Close") == "done", "couldn't close the square"
