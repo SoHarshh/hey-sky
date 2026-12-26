@@ -6,6 +6,11 @@ copes with recognizers that hang, a microphone that stops, and listening being s
     python3 -B tests/test_ear.py third    other speeds, a noisier room, other near-phrases, ordinary talk,
                                           and phrases spoken over a long sentence (see tests/ear_more.py)
 
+Besides "Open Sky", "Hey Sky" and "Close Sky" it counts "Sky, are you there?" and the like, which get voice back
+on in a Skydive that is open, and "Are you there?" without Sky's name, which counts only just after voice stopped.
+The listening code only says which it heard. Whether voice had just stopped is the launcher's part
+(tests/test_sky_live.py resume), and the rule for that is checked here with a pretend clock.
+
 Uses the Mac's computer voices, silently, through files. No microphone, no sound is
 played, and nothing is opened or closed. Takes a few minutes.
 
@@ -26,6 +31,13 @@ if FRESH: # Not used for adjusting. Most are the same speakers with another acce
     VOICES = ["Albert", "Eddy (English (US))", "Flo (English (US))", "Reed (English (UK))", "Rocko (English (UK))",
               "Sandy (English (US))", "Shelley (English (UK))", "Grandma (English (UK))", "Grandpa (English (US))"]
 PHRASES = {"Open Sky": "open", "Close Sky": "close", "Hey Sky": "open"}
+# Voice back on: "resume" with Sky's name, "ask" without it.
+# Three more were tried and failed tests fixed beforehand: "Sky, you dare" was taken for "Sky, you there?" in 2 of 4
+# clips of the third set, and "Are you there, Sky?" and "You there?" were heard in 7 and 6 of 27 on the other voices.
+THERE = {"Sky, are you there?": "resume", "Sky, are you still there?": "resume",
+         "Are you there?": "ask", "Are you still there?": "ask", "Is someone there?": "ask", "Is anyone there?": "ask"}
+THERE_REQUIRED = ("Sky, are you there?", "Are you there?") # The two the README names. The others are reported.
+THERE_AROUND = ("Sky, are you there?", "Is someone there?")
 # How loud the speaker and a steady room noise are. 1 and 0 are perfect.
 ROOMS = [("clear", 1, 0), ("quiet voice", 0.08, 8), ("noisy room", 0.5, 250)]
 REPLY, TALK = "Alright, closing now. Talk to you later.", "so yeah that was pretty much the whole plan for today"
@@ -52,6 +64,31 @@ if FRESH:
               "Hey Sam", "Open Slack", "Open the car", "Close by", "Oh my sky", "Hey, it's a nice sky", "Open source", "Clear sky",
               "Blue sky", "Close call", "Hey buddy", "The night sky looked amazing from the top of the hill last weekend",
               "Can you open sky news on the television and then close the kitchen window please"]
+# Near the newer phrases. Written before anything was recorded. "Hello?" was tried as a phrase and left out.
+NEAR_THERE = ["The sky is over there", "Sky's the limit", "Is anyone home", "Why are you there",
+              "The sky up there is clear", "Guys, are you there", "Skyler, are you there", "Scott, you there",
+              "See you there", "It's scary there", "Sky news is on there", "Are you there yet",
+              "What are you doing there", "Who's there", "Put it over there", "Sky, you swear", "Is the sky there",
+              "Hello there", "Hello everyone", "Is someone at the door", "Anyone want coffee", "You were there",
+              "Are you sure", "I was there"]
+PAUSED_THERE = [["I looked at the sky", "are you there"], ["so", "is anyone there yet"],
+                ["the sky", "you know", "over there"], ["hello", "this is Sam speaking"],
+                ["okay", "are you there on Monday"], ["wait", "who is there"], ["blue sky", "you see it there"],
+                ["yes", "I am still there"], ["hang on", "is someone at the door"],
+                ["honestly", "the sky there is huge"], ["hello", "how are you"],
+                ["you there", "move the car please"]]
+if FRESH:
+    NEAR_THERE = ["The sky looks nice over there", "Sky is the limit", "Is anybody home", "How are you there",
+                  "Up there in the sky", "Kai, are you there", "Guy, you there", "Meet you there", "Is it fair",
+                  "Sky, you care", "Are you there tomorrow", "What is over there", "Is someone coming",
+                  "Hello world", "Hello again", "Are you their teacher", "Sky high prices there", "Who goes there",
+                  "Stay right there", "Is anyone hungry", "You're there already", "Are you okay", "Someone is there",
+                  "Hey, are you there"]
+    PAUSED_THERE = [["well", "are you there for the weekend"], ["look", "the sky up there"],
+                    ["hello", "is that you"], ["I asked", "is anyone there to help"],
+                    ["so", "you there and me here"], ["right", "is someone picking you up"],
+                    ["anyway", "are you still there on Friday"], ["sky", "that is a nice name"],
+                    ["hello", "nice to meet you"], ["no", "nobody was there"]]
 # Ordinary talk with pauses in it, as people speak. Each part is followed by 0.3 s of quiet.
 PAUSED = [["so what do you think", "open the window", "it's nice outside"], ["I looked up", "the sky was open", "and blue"],
           ["okay", "close the door please"], ["let's close", "this guy is done"], ["he flies", "in the open sky"],
@@ -65,6 +102,12 @@ FLOORS = {"clear": 0.85, "quiet voice": 0.85, "noisy room": 0.6, **{name: 0.75 f
 MOST_FALSE = {"not a phrase": 4, "talk with pauses": 3} # Out of 80 each: one more than was measured.
 if THIRD: # Out of 80, 80, 250, 60 and 24. Measured: 8 and 9 in two runs, and none in the others.
     MOST_FALSE = {"not a phrase": 11, "talk with pauses": 1, "ordinary short": 1, "ordinary sentence": 1, "ordinary talk, about 25 s": 1}
+# Near the newer phrases, out of 96 and 60 (50 in the other two sets). One more than was measured: 6 and 5, none
+# on the other voices, 3 and none in the third set. All were "ask", from clips that have "are you there" in them
+# after a pause: the sentence itself, which acts only just after Skydive's voice stopped.
+NEAR, NEAR_PAUSED = "near “are you there”", "talk with pauses, near “are you there”"
+MOST_FALSE |= {NEAR: 4, NEAR_PAUSED: 1} if THIRD else {NEAR: 1, NEAR_PAUSED: 1} if FRESH else {NEAR: 7, NEAR_PAUSED: 6}
+MOST_RESUME = {NEAR: 1, NEAR_PAUSED: 1} # A false "resume" needs no such moment. Anywhere else, none is allowed.
 OVER = "over a long sentence" # Known limit: talk that goes on for more than 2.2 s without a pause is never tried.
 
 
@@ -95,6 +138,7 @@ def clip(folder, number, voice, phrase, rate, gain, noise, around):
     if around == "over":
         other = spoken(folder, "Samantha", "Hey, what can I help you with today?", 180)
         sound += [s * 0.35 for s in other]
+        sound += [0.0] * (16000 + 9000 + len(said) - len(sound)) # A phrase that outlasts the other speaker.
         for i, s in enumerate(said):
             sound[16000 + 9000 + i] += s
     else:
@@ -200,6 +244,37 @@ with tempfile.TemporaryDirectory(prefix="hey-sky-ear-") as folder:
             voice = VOICES[(i * 3 + j) % len(VOICES)]
             jobs.append(("", "talk with pauses", f"{' / '.join(parts)} [{voice}]", lambda n, v=voice, p=parts: paused_talk(folder, n, v, p)))
 
+    # The newer phrases come after everything else, so that every older clip keeps its number, and so its room noise.
+    if THIRD:
+        for voice in more.ALL:
+            for phrase, want in THERE.items():
+                for rate in (135, 215):
+                    jobs.append((want, f"{phrase}, rate {rate}", f"{phrase} [{voice}]",
+                                 lambda n, v=voice, p=phrase, r=rate: clip(folder, n, v, p, r, 0.3, 30, None)))
+        NEAR_THERE, PAUSED_THERE = more.NEAR_THERE, more.PAUSED_THERE
+        voices, step, near = more.ALL, 7, lambda n, v, t: clip(folder, n, v, t, 165, 0.6, 4, None)
+    else:
+        for i, voice in enumerate(VOICES):
+            rate = (150, 190)[(i + FRESH) % 2]
+            for phrase, want in THERE.items():
+                for room, gain, noise in ROOMS:
+                    jobs.append((want, f"{phrase}, {room}", f"{phrase} [{voice}]",
+                                 lambda n, v=voice, p=phrase, r=rate, g=gain, z=noise: clip(folder, n, v, p, r, g, z, None)))
+        for voice in VOICES[:8]:
+            for phrase in THERE_AROUND:
+                for name, around in {**AROUND, **KNOWN_LIMITS}.items():
+                    jobs.append((THERE[phrase], f"{phrase}, {name}", f"{phrase} [{voice}]",
+                                 lambda n, v=voice, p=phrase, a=around: clip(folder, n, v, p, 170, 0.3, 8, a)))
+        voices, step, near = VOICES, 3, lambda n, v, t: clip(folder, n, v, t, 175, 1, 0, None)
+    for i, text in enumerate(NEAR_THERE):
+        for j in range(4):
+            voice = voices[(i * step + j * 5 + step // 2) % len(voices)]
+            jobs.append(("", NEAR, f"{text} [{voice}]", lambda n, v=voice, t=text: near(n, v, t)))
+    for i, parts in enumerate(PAUSED_THERE):
+        for j in range(4, 9):
+            voice = voices[(i * step + j * 5 + step // 2) % len(voices)]
+            jobs.append(("", NEAR_PAUSED, f"{' / '.join(parts)} [{voice}]", lambda n, v=voice, p=parts: paused_talk(folder, n, v, p)))
+
     def listen(program, numbered, limit=120):
         """Hands each clip to one copy of the program. Returns its answers, and how it ended:
         0 only if it answered every clip in time and then ended well."""
@@ -237,31 +312,51 @@ with tempfile.TemporaryDirectory(prefix="hey-sky-ear-") as folder:
     if ends != [0] * WORKERS or len(results) != len(jobs):
         problems.append("a listening program failed or didn't answer every clip")
 
-    # Right means the phrase that was said was heard, and no other.
-    right, total = collections.Counter(), collections.Counter()
+    # Right means the phrase that was said was heard, and no other. Hearing it twice in one stretch of sound is
+    # fine: it acts once. So is "ask" beside "resume", which asks for the same thing with less weight.
+    right, total, nameless, asks, resumes = (collections.Counter() for _ in range(5))
     for want, group, said, heard in results:
         total[group] += 1
-        ok = set(heard.split(",")) == {want} # Hearing it twice in one stretch of sound is fine: it acts once.
+        acted = set(heard.split(","))
+        ok = want in acted and acted <= {want, "ask" if want == "resume" else want}
         right[group] += ok
-        if not ok and heard: # These acted when they shouldn't have.
+        asks[group] += want == "" and acted == {"ask"}
+        resumes[group] += want == "" and "resume" in acted
+        if want == "resume" and acted == {"ask"}: # Heard, but as if Sky's name hadn't been said.
+            nameless[group] += 1
+            print(f"  ONLY WITHOUT THE NAME: {said}, {group}")
+        elif not ok and heard: # These acted when they shouldn't have.
             print(f"  {'FALSE TRIGGER' if want == '' else 'WRONG PHRASE'} ({heard}): {said}, {group}")
         elif not ok and OVER not in group and "someone else" not in group:
             print(f"  MISSED: {said}, {group}")
+
+    def floor(group):
+        """The share of a group that must be right, or None if it is a known limit. Then whether it is only reported."""
+        kind = next(k for k in FLOORS if group.endswith(", " + k))
+        phrase = group[:-len(kind) - 2]
+        if phrase not in THERE:
+            return FLOORS[kind], (FRESH or THIRD) and phrase == "Hey Sky" # Heard less well than "Open Sky".
+        # The newer phrases are heard less well too: measured 17, 17 and 12 of 20, so the floors are a tenth lower.
+        # With Sky's name, the comma is a pause, so straight after other talk the name is cut off: 3 of 8.
+        known = FLOORS[kind] is None or THERE[phrase] == "resume" and kind == "0.3 s after other talk"
+        return None if known else FLOORS[kind] - 0.1, FRESH or THIRD or phrase not in THERE_REQUIRED
     which = "third set" if THIRD else "fresh voices" if FRESH else "adjusted-on voices"
     print(f"\nHEARD, of the times a phrase was said ({which}, {time.time() - began:.0f} s):")
     for group in sorted(g for g in total if total[g] and g not in MOST_FALSE):
-        floor = None if OVER in group else FLOORS[group.split(", ", 1)[1]]
-        low = floor is not None and right[group] < floor * total[group]
-        only_said = (FRESH or THIRD) and group.startswith("Hey Sky") # Heard less well than "Open Sky". Reported, not required.
-        print(f"  {right[group]:3} of {total[group]:<3} {group}" + ("" if floor is not None else "   (known limit, not required)")
-              + ("   BELOW FLOOR" if low else "") + ("   (not required)" if only_said else ""))
+        least, only_said = (None, False) if OVER in group else floor(group)
+        low = least is not None and right[group] < least * total[group]
+        print(f"  {right[group]:3} of {total[group]:<3} {group}" + ("" if least is not None else "   (known limit, not required)")
+              + (f"   and {nameless[group]} only without the name" if nameless[group] else "")
+              + ("   BELOW FLOOR" if low else "") + ("   (not required)" if only_said and least is not None else ""))
         if low and not only_said:
             problems.append(group)
     print("FALSE TRIGGERS, of the times no phrase was said:")
     for group, most in MOST_FALSE.items():
         wrong = total[group] - right[group]
-        print(f"  {wrong:3} of {total[group]:<3} {group}" + ("   TOO MANY" if wrong > most else ""))
-        if wrong > most:
+        too_many = wrong > most or resumes[group] > MOST_RESUME.get(group, 0)
+        print(f"  {wrong:3} of {total[group]:<3} {group}" + (f", {asks[group]} of them only “ask”" if asks[group] else "")
+              + (f", {resumes[group]} of them “resume”" if resumes[group] else "") + ("   TOO MANY" if too_many else ""))
+        if too_many:
             problems.append(group)
 
     # The listener around the recognizers, with pretend recognizers where it says so.
@@ -280,6 +375,8 @@ with tempfile.TemporaryDirectory(prefix="hey-sky-ear-") as folder:
     files = {name: clip(folder, 9000 + i, "Samantha", text, 175, 1, 0, None)
              for i, (name, text) in enumerate({"open": "Open Sky", "close": "Close Sky", "long": " ".join(NOT_US * 3)}.items())}
     files["twice"] = clip(folder, 9100, "Samantha", "Open Sky", 175, 1, 0, AROUND["said twice, 0.3 s apart"])
+    files["resume"] = clip(folder, 9101, "Samantha", "Sky, are you there?", 175, 1, 0, None)
+    files["ask"] = clip(folder, 9102, "Samantha", "Are you there?", 175, 1, 0, None)
 
     def stopped_early(answer): # Giving up must end the recognizer much sooner than it would end by itself.
         words = answer.split()
@@ -293,6 +390,11 @@ with tempfile.TemporaryDirectory(prefix="hey-sky-ear-") as folder:
     for name, line, wanted in [
         ("acts on each phrase, in order", f"live {files['open']} {files['close']}", lambda a: a == "open,close"),
         ("a phrase said twice in one stretch of sound acts once", f"live {files['twice']}", lambda a: a == "open"),
+        ("the newer phrases are passed on by name, in order", f"live {files['resume']} {files['ask']} {files['close']}",
+         lambda a: a == "resume,ask,close"),
+        # A pretend clock. The app looks at Skydive's voice every 2 seconds; that timer, and how it sees voice, aren't covered here.
+        ("“Are you there?” counts only for 90 s after voice was seen to stop, with Skydive still open", "gate",
+         lambda a: a == "no no no yes yes no yes no no no no yes no"),
         ("sound from before listening restarted doesn't act", f"live {files['open']} {files['close']} restart", lambda a: a == ""),
         ("stopping before the recognizer answers, or before the phrase acts, wins; two phrases act in order",
          f"order {files['open']}", lambda a: a == "stop-first:nothing stop-after-handover:nothing two-in-order:open,close"),

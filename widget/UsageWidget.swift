@@ -12,8 +12,8 @@
 // itself, the widget uses no microphone, needs no permission, and can't start or
 // stop Skydive.
 //
-// In the app named Sky it also listens for "Open Sky" and "Close Sky", all the
-// time (Listener.swift), and does what they say (Launcher.swift).
+// In the app named Sky it also listens for "Open Sky", "Close Sky" and "Sky, are
+// you there?", all the time (Listener.swift), and does what they say (Launcher.swift).
 //
 // Keyboard and VoiceOver: open the app from Spotlight, which selects the widget
 // and shows its controls. Then Command-W closes, Command-M minimizes, and
@@ -398,7 +398,10 @@ final class WidgetController: NSObject, NSApplicationDelegate, NSWindowDelegate 
         }
         // In case that notice comes too early or not at all.
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.skydiveMayHaveChanged() }
+            MainActor.assumeIsolated {
+                self?.skydiveMayHaveChanged()
+                self?.launcher?.look() // For "Are you there?": notes when Skydive's voice stops.
+            }
         }.tolerance = 1
     }
 
@@ -419,6 +422,7 @@ final class WidgetController: NSObject, NSApplicationDelegate, NSWindowDelegate 
             switch phrase {
             case .open: self?.openSkydive()
             case .close: self?.closeSkydive()
+            case .resume, .ask: self?.resumeVoice(ifJustStopped: phrase == .ask)
             }
         } cannotHear: { [weak self] deaf in
             if deaf {
@@ -465,6 +469,10 @@ final class WidgetController: NSObject, NSApplicationDelegate, NSWindowDelegate 
     private func openSkydive() {
         guard let launcher else { return }
         launcher.open(note: { self.notify($0, for: 300) }) { self.notify($0.problem) }
+    }
+
+    private func resumeVoice(ifJustStopped: Bool) {
+        launcher?.resume(ifJustStopped: ifJustStopped, note: { self.notify($0, for: 300) }) { self.notify($0.problem) }
     }
 
     func closeSkydive() {

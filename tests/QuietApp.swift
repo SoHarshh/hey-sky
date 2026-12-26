@@ -7,6 +7,7 @@
 //   quit=refuse    declines to quit          quit=slow   quits after 3 seconds
 //   quit=second    declines the first request only
 //   quit=in16      quits 16 seconds after the first request, however often it is asked
+//   stop=6         6 seconds after opening, voice stops by itself
 //   pause=49       a second after opening, voice stops and a window asks whether
 //                  to continue with 49% left, as Skydive does. It asks every time
 
@@ -36,6 +37,9 @@ final class QuietApp: NSObject, NSApplicationDelegate {
         log("launched")
         if let left = options.firstMatch(of: #/pause=(\d+)/#)?.1 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.pause("Paused · \(left)% of weekly limit left") }
+        }
+        if let after = options.firstMatch(of: #/stop=(\d+)/#).flatMap({ Double($0.1) }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + after) { self.voice.title = "Start Voice"; self.log("voice stopped") }
         }
         let life = options.firstMatch(of: #/life=(\d+)/#).flatMap { Double($0.1) } ?? 90
         DispatchQueue.main.asyncAfter(deadline: .now() + life) { exit(0) }

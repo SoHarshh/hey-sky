@@ -1,6 +1,6 @@
-// Sky only: opens Skydive with voice on, and quits it.
+// Sky only: opens Skydive with voice on, gets voice back on, and quits it.
 //
-// Both look before they act, and neither is a switch, so asking twice is
+// All look before they act, and none is a switch, so asking twice is
 // harmless. The newest request wins. Nothing here ever forces Skydive to quit.
 //
 // Opening and quitting need no permission, and Skydive starts voice by itself.
@@ -54,6 +54,9 @@ final class Launcher {
     var tell: (String) -> Void = { _ in }
     private static let openedAfter = "Skydive opened after “Close Sky”. Say it again to quit it."
     private static let mayStillClose = "Skydive was asked to quit and may still close. If it does, say “Open Sky” again."
+    private static let isClosed = "Skydive is closed. Say “Open Sky” to open it."
+    /// When Skydive's voice was last seen to stop.
+    private var stop = VoiceStop()
     /// How long a Skydive that was asked to quit is given to go.
     private static let quitTime = 25.0
 
@@ -76,6 +79,33 @@ final class Launcher {
     func open(note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
         if opening == requests { return }
         begin(opens: true, done) { try await self.openSkydive(note) }
+    }
+
+    /// "Sky, are you there?": gets voice on in the Skydive that is running, as
+    /// "Open Sky" would, and does nothing else. It opens nothing. It leaves alone
+    /// a Skydive that Sky asked to quit, so it can't undo "Close Sky". And it adds
+    /// nothing to an open that is under way, so it can't answer Skydive's pause.
+    /// `ifJustStopped` is for "Are you there?" without Sky's name: an everyday
+    /// sentence, which counts only just after voice was seen to stop.
+    func resume(ifJustStopped: Bool, note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
+        guard let running = skydive.running else {
+            if !ifJustStopped && work == nil { tell(Self.isClosed) }
+            return
+        }
+        guard opening != requests, !(wantsClosed && work != nil), quitAsked?.process != running.processIdentifier,
+              !ifJustStopped || stop.isRecent(at: .now) else { return }
+        begin(opens: true, done) { try await self.bringUp(note, mayOpen: false) }
+    }
+
+    /// Called every 2 seconds. Only Apple's list of programs that use sound is
+    /// looked at, which costs little and needs no permission. Skydive itself isn't
+    /// asked this often: if it hung, each question would hold Sky up.
+    func look() {
+        var isOn = skydive.running == nil ? nil : usesMicrophone
+        #if TESTING // The pretend Skydive uses no microphone, so its menu is read.
+        if isOn != nil { isOn = voiceIsOn }
+        #endif
+        stop.look(voiceOn: isOn, at: .now)
     }
 
     func close(note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
@@ -147,10 +177,11 @@ final class Launcher {
         }
     }
 
-    /// Opens Skydive if it isn't running, and gets its voice on.
-    private func bringUp(_ note: (String) -> Void) async throws {
+    /// Opens Skydive if it isn't running and may be opened, and gets its voice on.
+    private func bringUp(_ note: (String) -> Void, mayOpen: Bool = true) async throws {
         var opened = false
         if skydive.running == nil {
+            guard mayOpen else { return } // It quit meanwhile, and only "Open Sky" opens it.
             note("Opening Skydive…")
             if chat.running?.isFinishedLaunching != true {
                 try launch(chat.id, "ChatGPT", inFront: false)
@@ -277,7 +308,7 @@ final class Launcher {
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]
         guard CGDisplayIsAsleep(CGMainDisplayID()) == 0, NSApp.isProtectedDataAvailable,
               session?[kCGSessionOnConsoleKey as String] as? Bool == true else {
-            throw Problem(message: "The Mac may be locked, so Skydive wasn't opened.")
+            throw Problem(message: "The Mac may be locked, so Sky did nothing.")
         }
     }
 

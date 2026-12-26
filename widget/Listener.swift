@@ -1,4 +1,5 @@
-// Sky only: hears "Open Sky", "Hey Sky" and "Close Sky".
+// Sky only: hears "Open Sky", "Hey Sky" and "Close Sky", and "Sky, are you
+// there?" for when Skydive's voice has stopped.
 //
 // Sound is cut into bursts that end in half a second of quiet. At each short pause
 // in a burst, up to 2.2 seconds of it goes to Apple's speech recognizers on this
@@ -18,7 +19,9 @@ import AVFoundation
 import CoreAudio
 import Speech
 
-enum Phrase { case open, close }
+/// `resume` is "Sky, are you there?": voice back on in a Skydive that is open.
+/// `ask` is the same without Sky's name, which counts only just after voice stopped.
+enum Phrase: String { case open, close, resume, ask }
 
 // MARK: - Cutting sound into bursts
 
@@ -149,10 +152,15 @@ enum Ear {
     /// leave Sky deaf. Recognizing normally takes well under a second.
     static func phrase(in sounds: [[Int16]], within seconds: Double = 8) async -> Phrase? {
         await first(within: seconds) {
+            // "Open Sky" and "Close Sky" in any of the sounds come first, so that
+            // the other phrases can't take the place of one that was heard before.
+            var other: Phrase?
             for sound in sounds where !Task.isCancelled {
-                if let phrase = await phrase(in: sound) { return phrase }
+                guard let phrase = await phrase(in: sound) else { continue }
+                if phrase == .open || phrase == .close { return phrase }
+                other = other ?? phrase
             }
-            return nil
+            return other
         }
     }
 
@@ -208,7 +216,7 @@ enum Ear {
         async let two = second == nil ? nil
             : try? text(of: burst, with: second!, results: { try await joined(second!.results.map(\.text)) })
         let heard = (plain(await one ?? ""), plain(await two ?? ""))
-        let found = decide(heard.0, heard.1)
+        guard let found = decide(heard.0, heard.1) else { return asks(heard.0, heard.1) }
         // Closing ends a conversation, and the first recognizer is told to expect
         // the phrases, which is how "close guy" once became "close sky". So a close
         // needs a second opinion: the second recognizer wrote it too, or the first
@@ -247,6 +255,22 @@ enum Ear {
         let others: Set<Substring> = ["and", "high", "close"]
         if heard.contains(where: { !others.isDisjoint(with: $0) || $0.starts(with: ["open", "the"]) || $0.count > 3 }) { return nil }
         return .open
+    }
+
+    /// "Sky, are you there?" and the like. The recognizers aren't told to expect
+    /// these, and both must have written one, word for word: a question like this
+    /// is close to everyday talk. With Sky's name it is `resume`, and without it
+    /// `ask`. Shorter ones were tried and left out. People say "Hello?" to each
+    /// other all the time, "Sky, you dare" was taken for "Sky, you there?", and
+    /// "You there?" and "Are you there, Sky?" were heard less than half the time.
+    static func asks(_ first: String, _ second: String) -> Phrase? {
+        func kind(_ heard: String) -> Phrase? {
+            let words = heard.replacingOccurrences(of: "skye", with: "sky")
+            if ["sky are you there", "sky are you still there"].contains(words) { return .resume }
+            return ["are you there", "are you still there", "is someone there", "is anyone there"].contains(words) ? .ask : nil
+        }
+        let found = kind(first)
+        return found == kind(second) ? found : nil
     }
 
     private static func joined<S: AsyncSequence>(_ parts: S) async throws -> String where S.Element == AttributedString {
@@ -302,6 +326,32 @@ struct Silence {
         }
         looks += 1
         return looks == 2 ? .reopenAndSay : .reopen
+    }
+}
+
+// MARK: - Noticing that Skydive's voice has just stopped
+
+/// "Are you there?" without Sky's name is an everyday sentence. It counts only
+/// for 90 seconds after Skydive's voice was seen to go from on to off, and only
+/// while Skydive stays open with its voice off. Each look says how voice is
+/// now: nil if Skydive isn't running. Voice must have been seen on in the 10
+/// seconds before it was seen off. After sleep, nobody knows when it stopped.
+struct VoiceStop {
+    static let lasts = 90.0
+    private var seenOn: Date?
+    private var stopped: Date?
+
+    mutating func look(voiceOn: Bool?, at now: Date) {
+        if voiceOn != false {
+            stopped = nil
+        } else if let seenOn, (0...10).contains(now.timeIntervalSince(seenOn)) {
+            stopped = now
+        }
+        seenOn = voiceOn == true ? now : nil
+    }
+
+    func isRecent(at now: Date) -> Bool {
+        stopped.map { (0..<Self.lasts).contains(now.timeIntervalSince($0)) } ?? false
     }
 }
 
@@ -522,7 +572,7 @@ final class Listener: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @u
                 record(found.sounds.map { sound in
                     let peak = sound.reduce(1) { max($0, abs(Int($1))) }
                     return String(format: "%.1f s at %.0f dB", Double(sound.count) / Double(Bursts.rate), 20 * log10(Double(peak) / 32768))
-                }.joined(separator: " and ") + ": " + (phrase.map { $0 == .open ? "open" : "close" } ?? "no phrase")
+                }.joined(separator: " and ") + ": " + (phrase?.rawValue ?? "no phrase")
                     + (began == soundTurn ? "" : ", too late to act"))
                 guard began == soundTurn else { return } // Listening stopped or started again meanwhile.
                 recognizing = false

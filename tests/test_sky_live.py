@@ -3,6 +3,7 @@
     python3 -B tests/test_sky_live.py          opening and closing
     python3 -B tests/test_sky_live.py pause    Skydive's pause at half the allowance
     python3 -B tests/test_sky_live.py order    requests that overtake each other
+    python3 -B tests/test_sky_live.py resume   "Sky, are you there?" and "Are you there?"
 
 Each takes a minute or two and shows a small square at the top right. The copy
 opens the pretend app in the background, so it never takes the keyboard. The copy has a
@@ -24,6 +25,7 @@ function run(a) {
   return JSON.stringify([all.some(w => w.kCGWindowOwnerPID == a[0] && w.kCGWindowAlpha > 0.9),
                          $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier]);
 }"""
+RESUME, ASK = "Sky, are you there?", "Are you there?"
 sky = None
 
 
@@ -454,6 +456,125 @@ def a_launch_later_than_sky_watches_for_is_said_too():
     assert running() and asked() == before
 
 
+def pressed():
+    return count("press"), count("continue"), count("launched")
+
+
+def resume_with_skydive_closed_opens_nothing():
+    before = pressed()
+    say(ASK)
+    time.sleep(5)
+    assert not running() and not says("Skydive is closed"), "the phrase without Sky's name did something"
+    say(RESUME)
+    until(lambda: says("Skydive is closed"), "didn't say that Skydive is closed", 10)
+    time.sleep(4)
+    assert not running() and pressed() == before, "opened it"
+
+
+def resume_turns_voice_on_once():
+    open_app("") # By hand, with voice off.
+    time.sleep(1)
+    before = pressed()
+    say(RESUME)
+    until(lambda: count("press") == before[0] + 1, "didn't press Start Voice")
+    time.sleep(4)
+    assert pressed() == (before[0] + 1, before[1], before[2]), "pressed more than once, or opened another"
+
+
+def resume_with_voice_on_does_nothing():
+    before, quits = pressed(), asked()
+    for phrase in (RESUME, ASK):
+        say(phrase)
+        time.sleep(5)
+    assert running() and pressed() == before and asked() == quits, "did something although voice was on"
+    close_and_wait()
+
+
+def a_resume_never_undoes_a_newer_close():
+    # This Skydive has its voice off and takes 16 seconds to quit. "Close Sky",
+    # then the phrase: voice must stay off, and Skydive must still go.
+    open_app("quit=in16")
+    time.sleep(2)
+    before, quits = pressed(), asked()
+    say("Close Sky")
+    until(lambda: asked() == quits + 1, "didn't ask it to quit", 10)
+    time.sleep(1)
+    for phrase in (RESUME, ASK):
+        say(phrase)
+        time.sleep(4)
+    assert pressed() == before, "turned voice on after Close Sky"
+    until(lambda: not running(), "the close was undone", 30)
+    time.sleep(4)
+    assert not running() and pressed() == before
+
+
+def are_you_there_counts_only_just_after_voice_stopped():
+    # Opened by hand with voice off: Sky never saw voice stop, so the everyday
+    # sentence does nothing.
+    open_app("")
+    time.sleep(5)
+    before = pressed()
+    say(ASK)
+    time.sleep(5)
+    assert pressed() == before, "acted although voice was never seen to stop"
+    close_and_wait()
+    # Voice stops by itself 6 seconds after opening. Just after that, it counts.
+    stops = count("voice stopped")
+    open_app("voice=on stop=6")
+    until(lambda: count("voice stopped") == stops + 1, "the pretend voice didn't stop", 15)
+    time.sleep(3.5) # Sky looks every 2 seconds, give or take one.
+    say(ASK)
+    until(lambda: count("press") == before[0] + 1, "didn't press Start Voice just after voice stopped")
+    time.sleep(4)
+    assert pressed() == (before[0] + 1, before[1], before[2] + 1)
+    close_and_wait()
+    # More than 90 seconds after voice stopped, it no longer counts. With Sky's name it still does.
+    open_app("voice=on stop=6 life=200")
+    until(lambda: count("voice stopped") == stops + 2, "the pretend voice didn't stop", 15)
+    before = pressed()
+    time.sleep(96)
+    say(ASK)
+    time.sleep(6)
+    assert running() and pressed() == before, "acted more than 90 seconds after voice stopped"
+    say(RESUME)
+    until(lambda: count("press") == before[0] + 1, "the phrase with Sky's name didn't press Start Voice")
+    close_and_wait()
+
+
+def at_the_pause_a_resume_is_not_an_answer():
+    open_app("voice=on pause=49")
+    time.sleep(3)
+    before = pressed()
+    say(RESUME)
+    until(lambda: says("49%"), "no question", 25)
+    for again in (RESUME, ASK): # Asking again adds nothing.
+        time.sleep(3)
+        assert pressed() == before, "answered the pause from a phrase"
+        say(again)
+    time.sleep(3)
+    assert pressed() == before and says("press Continue in Skydive") and standing_choice() == "unset"
+    close_and_wait() # A newer "Close Sky" wins over a resume that is waiting.
+    assert pressed() == before
+
+
+def at_the_pause_a_resume_continues_only_with_the_standing_choice():
+    sh("defaults", "write", SKY_ID, "alwaysContinue", "-bool", "true") # The square's menu sets this.
+    open_app("voice=on pause=40")
+    time.sleep(3)
+    before = pressed()
+    say(RESUME)
+    until(lambda: count("continue") == before[1] + 1, "didn't go on", 25)
+    until(lambda: says("Unavailable"), "message stayed", 20)
+    assert pressed() == (before[0], before[1] + 1, before[2]) and standing_choice() == "1"
+    close_and_wait()
+    open_app("voice=on pause=0") # With nothing left, going on could spend credits.
+    time.sleep(3)
+    say(RESUME)
+    until(lambda: says("Answer it in Skydive"), "no message", 25)
+    time.sleep(3)
+    assert pressed() == (before[0], before[1] + 1, before[2] + 1), "could have spent credits"
+
+
 CASES = {
     "pause": [pause_asks_the_first_time, nothing_sky_hears_or_sees_is_an_answer, pressing_continue_is_the_answer,
               asks_again_every_time, quitting_skydive_is_not_an_answer,
@@ -465,6 +586,10 @@ CASES = {
               one_opened_by_hand_after_close_is_left_alone, a_quit_that_lands_late_cannot_undo_a_newer_open,
               one_that_has_not_quit_is_said_to_be_uncertain_for_as_long_as_it_runs,
               a_launch_later_than_sky_watches_for_is_said_too],
+    "resume": [starts_closed, resume_with_skydive_closed_opens_nothing, resume_turns_voice_on_once,
+               resume_with_voice_on_does_nothing, a_resume_never_undoes_a_newer_close,
+               are_you_there_counts_only_just_after_voice_stopped, at_the_pause_a_resume_is_not_an_answer,
+               at_the_pause_a_resume_continues_only_with_the_standing_choice],
 }.get(
     "".join(sys.argv[1:]), # Or the names of single cases, run in the order given.
     [globals()[name] for name in sys.argv[1:]] if sys.argv[1:] and all(name in globals() for name in sys.argv[1:]) else
