@@ -1,0 +1,106 @@
+Offline checks of the new Sky build, December 26, 2026. Nothing here used a microphone, a real voice, the real Skydive or a real Codex.
+
+Run began: 2026-12-26 08:34:47 IST
+Toolchain: swift-driver version: 1.127.15 Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); macOS 26.6.2; Python 3.13.5
+Source revision (SHA-256; the project is not a git repository):
+  3ead658728ed075b7ef7ad80a192220e42eb9a6a40a34b36ef35634fb3ac75cc  widget/Launcher.swift
+  dd53c9235d1fddbb226826932e79da982bfd8d14e01db7003ed1e500b5658f99  widget/Listener.swift
+  8c74bd11a7333cb6c0bab4d17e5d39ba004d7f82649044e0d4110695579d55b1  widget/Usage.swift
+  e8e3762761a849b30859403e0951b5d1801557f6bc72aaa28745d2a64e192ae1  widget/UsageWidget.swift
+  e580ec812f0fd75c170b64073a55f534003112d93d333a93fcab06e4bc46f816  widget/main.swift
+  0145a5f7419573afae36e423d622388867765cf652053ad85dd6116e85e21ff8  widget/build.sh
+  30fed79ad821ad9778304977ed5c6e40f8b222c437f25d35dbe5d5fd3dc7b6b0  widget/Info.plist
+  446b13a71352dee84ea6e63b676477bfbbe60bc25d6a9167bdd5c09525f4b8fb  install.sh
+  51dd52f9bb1e7c6256addfdc8a0bd494c769ca7950f1045ef8a1720014cf63e7  Install Sky.command
+  c8fac3a20574246b28a91bd8f6749a549c30ff98477ae872d1eb25e2fe138be9  tests/test_ear.py
+  be6df3e77cd13497f677a486129bfe6363e4035bc11961cc1391093442cb7ffc  tests/test_sky_live.py
+  023c0149798db2e183495a843968314b9f6de6d50e8c5c48a4bc845d8db4d1f9  tests/test_stop.py
+  468cbc0475fcd6ec3340116a97ec1ec8d18dfa6c158f174d96ea93a6beb87654  tests/test_widget_live.py
+  550f3651858fed9583fe5aeadcf8bb0e1cae8ea4e82ea6da6ce2c0b417fc01d0  tests/check_private.sh
+  4f91beb5582f048410c191e42d52d3bdba8b48256908132d3c66ba193f7bd3ec  tests/test_install.sh
+  a57b3bb45e2ddbae6602a5560979cd8b7a0c3612107e6fbacb7acafad3d58f02  tests/test_widget.sh
+  759d6aeed22333996a19e131b6190ba6e9554e7f0f0a7d095f4b88e68c81f41c  tests/QuietApp.swift
+  d7b2ef2cbb031dd640be49534020b503f70ef3f5810647fd266d92570454820d  tests/ear/main.swift
+  92e60d3778ea97f3e4762f33b533f9f2b3bcd5d41af08c23ee7bce74045fb690  tests/widget/fake_codex.py
+  51918a580121d6f05e003f56ff7f64f4b43347c110e661aa4e60be9831790d42  tests/widget/main.swift
+
+exit 0  typecheck  (1 s)  swiftc -typecheck -target arm64-apple-macos26.0 widget/Usage.swift widget/Launcher.swift widget/Listener.swift widget/UsageWidget.swift widget/main.swift
+exit 0  typecheck-testing  (1 s)  swiftc -typecheck -D TESTING -target arm64-apple-macos26.0 widget/Usage.swift widget/Launcher.swift widget/Listener.swift widget/UsageWidget.swift widget/main.swift
+exit 0  ear-adjusted  (147 s)  python3 -B tests/test_ear.py
+exit 0  ear-fresh  (115 s)  python3 -B tests/test_ear.py fresh
+exit 0  widget  (33 s)  sh tests/test_widget.sh <scratch>/pics
+exit 0  install  (29 s)  sh tests/test_install.sh
+exit 0  sky-open-close  (97 s)  python3 -B tests/test_sky_live.py
+exit 0  sky-pause  (70 s)  python3 -B tests/test_sky_live.py pause
+exit 0  sky-order  (139 s)  python3 -B tests/test_sky_live.py order
+exit 0  private  (0 s)  sh tests/check_private.sh
+exit 0  unchanged  (0 s)  shasum -a 256 -c <scratch>/must-stay.sha
+Run ended: 2026-12-26 08:45:19 IST
+
+Counts: square 131 of 131; installer 45 of 45; pretend Skydive 12 + 7 + 8 of 27; listener 8 of 8 in each hearing run.
+
+Hearing, adjusted-on voices:
+  FALSE TRIGGER (open): Hope and sky [Daniel], not a phrase
+  FALSE TRIGGER (open): please / open Skype [Rishi], talk with pauses
+  FALSE TRIGGER (open): Open Skype [Ralph], not a phrase
+  FALSE TRIGGER (close): Clothes dry [Grandpa (English (UK))], not a phrase
+  FALSE TRIGGER (open): please / open Skype [Tessa], talk with pauses
+    8 of 8   Close Sky, 0.3 s after other talk
+    8 of 8   Close Sky, after okay
+   20 of 20  Close Sky, clear
+   18 of 20  Close Sky, noisy room
+   19 of 20  Close Sky, quiet voice
+    8 of 8   Close Sky, said twice, 0.3 s apart
+    6 of 8   Close Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.35 s later
+    8 of 8   Close Sky, then someone speaks 0.6 s later
+   18 of 20  Hey Sky, clear
+   12 of 20  Hey Sky, noisy room
+   19 of 20  Hey Sky, quiet voice
+    8 of 8   Open Sky, 0.3 s after other talk
+    8 of 8   Open Sky, after okay
+   19 of 20  Open Sky, clear
+   20 of 20  Open Sky, noisy room
+   20 of 20  Open Sky, quiet voice
+    8 of 8   Open Sky, said twice, 0.3 s apart
+    0 of 8   Open Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Open Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Open Sky, then someone speaks 0.35 s later
+    8 of 8   Open Sky, then someone speaks 0.6 s later
+FALSE TRIGGERS, of the times no phrase was said:
+    3 of 80  not a phrase
+    2 of 80  talk with pauses
+
+Hearing, other voices:
+  FALSE TRIGGER (close): Close the sky [Albert], not a phrase
+  FALSE TRIGGER (close): Close by [Rocko (English (UK))], not a phrase
+  FALSE TRIGGER (open): please / open Skype [Grandpa (English (US))], talk with pauses
+  FALSE TRIGGER (close): Close by [Albert], not a phrase
+  FALSE TRIGGER (open): please / open Skype [Grandma (English (UK))], talk with pauses
+    7 of 8   Close Sky, 0.3 s after other talk
+    8 of 8   Close Sky, after okay
+    9 of 9   Close Sky, clear
+    7 of 9   Close Sky, noisy room
+    9 of 9   Close Sky, quiet voice
+    8 of 8   Close Sky, said twice, 0.3 s apart
+    1 of 8   Close Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.35 s later
+    8 of 8   Close Sky, then someone speaks 0.6 s later
+    7 of 9   Hey Sky, clear   BELOW FLOOR
+    2 of 9   Hey Sky, noisy room   BELOW FLOOR
+    6 of 9   Hey Sky, quiet voice   BELOW FLOOR
+    7 of 8   Open Sky, 0.3 s after other talk
+    6 of 8   Open Sky, after okay
+    8 of 9   Open Sky, clear
+    8 of 9   Open Sky, noisy room
+    8 of 9   Open Sky, quiet voice
+    7 of 8   Open Sky, said twice, 0.3 s apart
+    0 of 8   Open Sky, spoken while someone else is speaking   (known limit, not required)
+    7 of 8   Open Sky, then someone speaks 0.2 s later   (known limit, not required)
+    7 of 8   Open Sky, then someone speaks 0.35 s later
+    7 of 8   Open Sky, then someone speaks 0.6 s later
+FALSE TRIGGERS, of the times no phrase was said:
+    3 of 80  not a phrase
+    2 of 80  talk with pauses

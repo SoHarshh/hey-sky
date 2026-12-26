@@ -1,0 +1,616 @@
+Offline checks of the new Sky build, afternoon of December 26, 2026.
+Nothing here used a microphone, a speaker, a real voice, the real Skydive, the installed Sky or a real Codex.
+Each line beginning "exit" is that command's own exit status, recorded by the shell that ran it.
+
+Run began: 2026-12-26 12:37:35 IST
+Toolchain: swift-driver version: 1.127.15 Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); macOS 26.6.2; Python 3.13.5
+Source revision (SHA-256; the project is not a git repository):
+  ece9a9a5f5964a0ce9898ba49c2cadb41e527d4d9c1f1b59b1aa4e66c418d0dc  UPDATE-PLAN.md
+  a8ef3cc8e47567fd214651ade55ab6ef4c1542f7aaa63c3e01ec10f3ac8c105d  README.md
+  3343b4c5844d70491b613ed390d499b19bc60bfa65b484df7c8d58d07cdaa002  widget/Launcher.swift
+  c04907766354874c41028c2116f3a33a7ff34132564ecf0707334c654219a29b  widget/Listener.swift
+  1158ba5531137c7d8a5ebd39d280cd0830181b7a050997934d0b628132ca0d7d  widget/Usage.swift
+  3d6fce69164e51724c6a85037b9b1e5b7e072e1751bdaf8165e4f39932e6f06a  widget/UsageWidget.swift
+  e580ec812f0fd75c170b64073a55f534003112d93d333a93fcab06e4bc46f816  widget/main.swift
+  0145a5f7419573afae36e423d622388867765cf652053ad85dd6116e85e21ff8  widget/build.sh
+  30fed79ad821ad9778304977ed5c6e40f8b222c437f25d35dbe5d5fd3dc7b6b0  widget/Info.plist
+  48a28170ef8db721594cc2aaa69194d257db980c7554e481311bc76f7f651f79  install.sh
+  51dd52f9bb1e7c6256addfdc8a0bd494c769ca7950f1045ef8a1720014cf63e7  Install Sky.command
+  9f91bc2ed057491bffc696d9b336aef7de75af77c6470acf3186c7031c2a25d2  tests/ear_more.py
+  52381dcc727ba84ead395425bd128f01f8cfb98b9014b08398c6588aa2bc9b7d  tests/test_ear.py
+  91a6cb5feb8c6335dcb863b8d26dd6030b95846b0e14ddd89e66ef40e1b7168f  tests/test_sky_live.py
+  023c0149798db2e183495a843968314b9f6de6d50e8c5c48a4bc845d8db4d1f9  tests/test_stop.py
+  468cbc0475fcd6ec3340116a97ec1ec8d18dfa6c158f174d96ea93a6beb87654  tests/test_widget_live.py
+  550f3651858fed9583fe5aeadcf8bb0e1cae8ea4e82ea6da6ce2c0b417fc01d0  tests/check_private.sh
+  464f6d7cf310111e9582e2c4534dc133a3f01797d9a16531922ee6a074d85969  tests/test_install.sh
+  609e709ea5c9ec1b4d0aab69262fc69a6b047c1f49cef54aac4f13978fa52551  tests/test_widget.sh
+  0953bca7970cb770a54e1fa3a923b5d3ab7bfd1171d72603a704f520168661a5  tests/QuietApp.swift
+  15f7154b3989e18d398337f4470ce9e7692463cdd51d2d946cd08e7ac30f8971  tests/ear/main.swift
+  a0c7017ab54efe9eae9b79534efb4c8e2db69fa69ff55718ec9e34a5ca0a8173  tests/widget/fake_codex.py
+  4b552bc5c51aa9043641ea47d3b2bbdac77c1c47e511ff7463ab47cbee820347  tests/widget/main.swift
+
+exit 0  typecheck  (1 s)  swiftc -typecheck -target arm64-apple-macos26.0 widget/Usage.swift widget/Launcher.swift widget/Listener.swift widget/UsageWidget.swift widget/main.swift
+exit 0  typecheck-testing  (2 s)  swiftc -typecheck -D TESTING -target arm64-apple-macos26.0 widget/Usage.swift widget/Launcher.swift widget/Listener.swift widget/UsageWidget.swift widget/main.swift
+exit 0  typecheck-pretend-app  (0 s)  swiftc -typecheck tests/QuietApp.swift
+exit 0  ear-adjusted  (192 s)  nice -n 10 python3 -B tests/test_ear.py
+exit 0  ear-fresh  (156 s)  nice -n 10 python3 -B tests/test_ear.py fresh
+exit 0  ear-third  (295 s)  nice -n 10 python3 -B tests/test_ear.py third
+exit 0  widget  (47 s)  sh tests/test_widget.sh <scratch>/pics
+exit 0  install  (31 s)  sh tests/test_install.sh
+exit 0  sky-open-close  (88 s)  python3 -B tests/test_sky_live.py
+exit 0  sky-pause  (86 s)  python3 -B tests/test_sky_live.py pause
+exit 0  sky-order  (331 s)  python3 -B tests/test_sky_live.py order
+exit 0  private  (0 s)  sh tests/check_private.sh
+exit 0  unchanged  (0 s)  shasum -a 256 -c <scratch>/must-stay.sha
+Run ended: 2026-12-26 12:58:04 IST
+
+===== ear-adjusted =====
+compiler exit 0, no warnings
+PROGRAMS: 3 at a time answered 452 of 452 clips and ended with [0, 0, 0]
+  MISSED: Open Sky [Kathy], Open Sky, clear
+  MISSED: Hey Sky [Sandy (English (UK))], Hey Sky, clear
+  MISSED: Hey Sky [Flo (English (UK))], Hey Sky, clear
+  FALSE TRIGGER (open): Open Skype [Ralph], not a phrase
+  FALSE TRIGGER (open): please / open Skype [Tessa], talk with pauses
+  MISSED: Close Sky [Moira], Close Sky, quiet voice
+  MISSED: Hey Sky [Sandy (English (UK))], Hey Sky, quiet voice
+  FALSE TRIGGER (open): please / open Skype [Rishi], talk with pauses
+  MISSED: Close Sky [Daniel], Close Sky, noisy room
+  MISSED: Hey Sky [Kathy], Hey Sky, noisy room
+  MISSED: Close Sky [Sandy (English (UK))], Close Sky, noisy room
+  MISSED: Hey Sky [Sandy (English (UK))], Hey Sky, noisy room
+  MISSED: Hey Sky [Shelley (English (US))], Hey Sky, noisy room
+  MISSED: Hey Sky [Flo (English (UK))], Hey Sky, noisy room
+  MISSED: Hey Sky [Rocko (English (US))], Hey Sky, noisy room
+  MISSED: Hey Sky [Grandma (English (US))], Hey Sky, noisy room
+  MISSED: Hey Sky [Grandpa (English (UK))], Hey Sky, noisy room
+  FALSE TRIGGER (open): Hope and sky [Daniel], not a phrase
+
+HEARD, of the times a phrase was said (adjusted-on voices, 147 s):
+    8 of 8   Close Sky, 0.3 s after other talk
+    8 of 8   Close Sky, after okay
+   20 of 20  Close Sky, clear
+   18 of 20  Close Sky, noisy room
+   19 of 20  Close Sky, quiet voice
+    8 of 8   Close Sky, said twice, 0.3 s apart
+    5 of 8   Close Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.35 s later
+    8 of 8   Close Sky, then someone speaks 0.6 s later
+   18 of 20  Hey Sky, clear
+   13 of 20  Hey Sky, noisy room
+   19 of 20  Hey Sky, quiet voice
+    8 of 8   Open Sky, 0.3 s after other talk
+    8 of 8   Open Sky, after okay
+   19 of 20  Open Sky, clear
+   20 of 20  Open Sky, noisy room
+   20 of 20  Open Sky, quiet voice
+    8 of 8   Open Sky, said twice, 0.3 s apart
+    0 of 8   Open Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Open Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Open Sky, then someone speaks 0.35 s later
+    8 of 8   Open Sky, then someone speaks 0.6 s later
+FALSE TRIGGERS, of the times no phrase was said:
+    2 of 80  not a phrase
+    2 of 80  talk with pauses
+LISTENER:
+  PASS  acts on each phrase, in order: open,close
+  PASS  a phrase said twice in one stretch of sound acts once: open
+  PASS  sound from before listening restarted doesn't act: 
+  PASS  stopping before the recognizer answers, or before the phrase acts, wins; two phrases act in order: stop-first:nothing stop-after-handover:nothing two-in-order:open,close
+  PASS  a recognizer that never answers is given up on, and cancelled: 0.32 0.31 0.31 unfinished 0
+  PASS  at most 3 unfinished at once; says it can't hear; hears again once they end: answered 0 of 10 in 0.51 s, unfinished 3 of at most 3, next refused in 0.001 s, while stuck: cannot-hear, after release: unfinished 0, then: cannot-hear,hears-again,acted
+  PASS  work that never ends stays at 3 and is refused at once: unfinished 3 of at most 3, next refused in 0.000 s
+  PASS  giving up stops Apple's recognizer long before it would finish: whole 3.04 gave-up 0.08 unfinished 0
+  PASS  a microphone that stops is opened again, said at the second look, and unsaid when sound is back: fine reopen reopenAndSay reopen hearsAgain fine reopen fine fine reopen | mic-opened,open,mic-opened,close,mic-opened,mic-opened,cannot-hear,mic-opened,open,hears-again,mic-opened,mic-opened
+  PASS  it can't hear until both the microphone and the recognizers are back; a change on its way when listening stops is dropped: mic-opened,open,cannot-hear,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,open,cannot-hear,mic-opened,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,mic-opened,mic-opened
+RUNNER:
+  PASS  the right answer from a program that ends well passes: ('open,close', 0)
+  PASS  the right answer from a program that then fails doesn't pass: ('open,close', 3)
+  PASS  nor does it where only the start of the answer is compared: ('unfinished 3 of at most 3, next refused in 0.000 s', 3)
+  PASS  a program that doesn't end in time is given up on, and doesn't pass: ('', 'no answer in 1 s')
+  PASS  a listening program that answers and then fails is reported: ended with 3
+  PASS  a listening program that stops answering is stopped and reported: ended with -9
+  PASS  a listening program that ends early without failing is reported: ended early
+
+All within the floors.
+
+===== ear-fresh =====
+compiler exit 0, no warnings
+PROGRAMS: 3 at a time answered 353 of 353 clips and ended with [0, 0, 0]
+  MISSED: Open Sky [Albert], Open Sky, clear
+  MISSED: Hey Sky [Albert], Hey Sky, clear
+  MISSED: Close Sky [Rocko (English (UK))], Close Sky, clear
+  MISSED: Hey Sky [Rocko (English (UK))], Hey Sky, clear
+  MISSED: Open Sky [Albert], Open Sky, then someone speaks 0.35 s later
+  MISSED: Open Sky [Albert], Open Sky, after okay
+  MISSED: Close Sky [Albert], Close Sky, 0.3 s after other talk
+  FALSE TRIGGER (open): please / open Skype [Grandpa (English (US))], talk with pauses
+  MISSED: Open Sky [Albert], Open Sky, quiet voice
+  MISSED: Hey Sky [Albert], Hey Sky, quiet voice
+  MISSED: Hey Sky [Rocko (English (UK))], Hey Sky, quiet voice
+  MISSED: Hey Sky [Sandy (English (US))], Hey Sky, quiet voice
+  MISSED: Open Sky [Albert], Open Sky, then someone speaks 0.6 s later
+  MISSED: Open Sky [Albert], Open Sky, said twice, 0.3 s apart
+  FALSE TRIGGER (close): Close the sky [Albert], not a phrase
+  MISSED: Open Sky [Albert], Open Sky, noisy room
+  MISSED: Close Sky [Albert], Close Sky, noisy room
+  MISSED: Hey Sky [Albert], Hey Sky, noisy room
+  MISSED: Hey Sky [Flo (English (US))], Hey Sky, noisy room
+  MISSED: Close Sky [Rocko (English (UK))], Close Sky, noisy room
+  MISSED: Hey Sky [Rocko (English (UK))], Hey Sky, noisy room
+  MISSED: Hey Sky [Sandy (English (US))], Hey Sky, noisy room
+  MISSED: Hey Sky [Shelley (English (UK))], Hey Sky, noisy room
+  MISSED: Hey Sky [Grandma (English (UK))], Hey Sky, noisy room
+  MISSED: Hey Sky [Grandpa (English (US))], Hey Sky, noisy room
+  MISSED: Open Sky [Albert], Open Sky, 0.3 s after other talk
+  MISSED: Open Sky [Albert], Open Sky, then someone speaks 0.2 s later
+  MISSED: Open Sky [Rocko (English (UK))], Open Sky, after okay
+  FALSE TRIGGER (close): Close by [Albert], not a phrase
+  FALSE TRIGGER (open): please / open Skype [Grandma (English (UK))], talk with pauses
+
+HEARD, of the times a phrase was said (fresh voices, 111 s):
+    7 of 8   Close Sky, 0.3 s after other talk
+    8 of 8   Close Sky, after okay
+    8 of 9   Close Sky, clear
+    7 of 9   Close Sky, noisy room
+    9 of 9   Close Sky, quiet voice
+    8 of 8   Close Sky, said twice, 0.3 s apart
+    1 of 8   Close Sky, spoken while someone else is speaking   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.2 s later   (known limit, not required)
+    8 of 8   Close Sky, then someone speaks 0.35 s later
+    8 of 8   Close Sky, then someone speaks 0.6 s later
+    7 of 9   Hey Sky, clear   BELOW FLOOR   (not required)
+    2 of 9   Hey Sky, noisy room   BELOW FLOOR   (not required)
+    6 of 9   Hey Sky, quiet voice   BELOW FLOOR   (not required)
+    7 of 8   Open Sky, 0.3 s after other talk
+    6 of 8   Open Sky, after okay
+    8 of 9   Open Sky, clear
+    8 of 9   Open Sky, noisy room
+    8 of 9   Open Sky, quiet voice
+    7 of 8   Open Sky, said twice, 0.3 s apart
+    0 of 8   Open Sky, spoken while someone else is speaking   (known limit, not required)
+    7 of 8   Open Sky, then someone speaks 0.2 s later   (known limit, not required)
+    7 of 8   Open Sky, then someone speaks 0.35 s later
+    7 of 8   Open Sky, then someone speaks 0.6 s later
+FALSE TRIGGERS, of the times no phrase was said:
+    2 of 80  not a phrase
+    2 of 80  talk with pauses
+LISTENER:
+  PASS  acts on each phrase, in order: open,close
+  PASS  a phrase said twice in one stretch of sound acts once: open
+  PASS  sound from before listening restarted doesn't act: 
+  PASS  stopping before the recognizer answers, or before the phrase acts, wins; two phrases act in order: stop-first:nothing stop-after-handover:nothing two-in-order:open,close
+  PASS  a recognizer that never answers is given up on, and cancelled: 0.31 0.32 0.32 unfinished 0
+  PASS  at most 3 unfinished at once; says it can't hear; hears again once they end: answered 0 of 10 in 0.51 s, unfinished 3 of at most 3, next refused in 0.000 s, while stuck: cannot-hear, after release: unfinished 0, then: cannot-hear,hears-again,acted
+  PASS  work that never ends stays at 3 and is refused at once: unfinished 3 of at most 3, next refused in 0.000 s
+  PASS  giving up stops Apple's recognizer long before it would finish: whole 2.47 gave-up 0.07 unfinished 0
+  PASS  a microphone that stops is opened again, said at the second look, and unsaid when sound is back: fine reopen reopenAndSay reopen hearsAgain fine reopen fine fine reopen | mic-opened,open,mic-opened,close,mic-opened,mic-opened,cannot-hear,mic-opened,open,hears-again,mic-opened,mic-opened
+  PASS  it can't hear until both the microphone and the recognizers are back; a change on its way when listening stops is dropped: mic-opened,open,cannot-hear,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,open,cannot-hear,mic-opened,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,mic-opened,mic-opened
+RUNNER:
+  PASS  the right answer from a program that ends well passes: ('open,close', 0)
+  PASS  the right answer from a program that then fails doesn't pass: ('open,close', 3)
+  PASS  nor does it where only the start of the answer is compared: ('unfinished 3 of at most 3, next refused in 0.000 s', 3)
+  PASS  a program that doesn't end in time is given up on, and doesn't pass: ('', 'no answer in 1 s')
+  PASS  a listening program that answers and then fails is reported: ended with 3
+  PASS  a listening program that stops answering is stopped and reported: ended with -9
+  PASS  a listening program that ends early without failing is reported: ended early
+
+All within the floors.
+
+===== ear-third =====
+compiler exit 0, no warnings
+PROGRAMS: 3 at a time answered 794 of 794 clips and ended with [0, 0, 0]
+  MISSED: Close Sky [Flo (English (UK))], Close Sky, rate 215
+  MISSED: Close Sky [Rocko (English (US))], Close Sky, rate 215
+  MISSED: Close Sky [Grandma (English (US))], Close Sky, rate 215
+  MISSED: Open Sky [Albert], Open Sky, rate 135
+  MISSED: Close Sky [Albert], Close Sky, rate 215
+  MISSED: Close Sky [Shelley (English (UK))], Close Sky, rate 215
+  MISSED: Close Sky [Grandma (English (UK))], Close Sky, rate 215
+  FALSE TRIGGER (open): Open skies [Aman], not a phrase
+  FALSE TRIGGER (open): Open skies [Flo (English (US))], not a phrase
+  MISSED: Open Sky [Kathy], Open Sky, rate 215
+  MISSED: Hey Sky [Kathy], Hey Sky, rate 135
+  MISSED: Hey Sky [Sandy (English (UK))], Hey Sky, rate 135
+  MISSED: Open Sky [Albert], Open Sky, rate 215
+  MISSED: Hey Sky [Albert], Hey Sky, rate 135
+  MISSED: Hey Sky [Rocko (English (UK))], Hey Sky, rate 135
+  MISSED: Hey Sky [Sandy (English (US))], Hey Sky, rate 135
+  FALSE TRIGGER (close): Close ties [Albert], not a phrase
+  FALSE TRIGGER (close): Gross guy [Flo (English (US))], not a phrase
+  FALSE TRIGGER (open): Open skies [Reed (English (US))], not a phrase
+  FALSE TRIGGER (open): Open skylight [Karen], not a phrase
+  MISSED: Hey Sky [Kathy], Hey Sky, rate 215
+  MISSED: Hey Sky [Sandy (English (UK))], Hey Sky, rate 215
+  MISSED: Hey Sky [Shelley (English (US))], Hey Sky, rate 215
+  MISSED: Hey Sky [Flo (English (UK))], Hey Sky, rate 215
+  MISSED: Hey Sky [Rocko (English (US))], Hey Sky, rate 215
+  MISSED: Hey Sky [Grandma (English (US))], Hey Sky, rate 215
+  MISSED: Close Sky [Albert], Close Sky, rate 135
+  MISSED: Hey Sky [Albert], Hey Sky, rate 215
+  MISSED: Hey Sky [Flo (English (US))], Hey Sky, rate 215
+  MISSED: Hey Sky [Rocko (English (UK))], Hey Sky, rate 215
+  MISSED: Hey Sky [Sandy (English (US))], Hey Sky, rate 215
+  MISSED: Hey Sky [Shelley (English (UK))], Hey Sky, rate 215
+  FALSE TRIGGER (close): Gross guy [Grandma (English (UK))], not a phrase
+  FALSE TRIGGER (open): Open skies [Eddy (English (UK))], not a phrase
+
+HEARD, of the times a phrase was said (third set, 248 s):
+    0 of 21  Close Sky, over a long sentence, 14 dB louder than it   (known limit, not required)
+    0 of 21  Close Sky, over a long sentence, 4 dB louder than it   (known limit, not required)
+    0 of 21  Close Sky, over a long sentence, 9 dB louder than it   (known limit, not required)
+   28 of 29  Close Sky, rate 135
+   23 of 29  Close Sky, rate 215
+   24 of 29  Hey Sky, rate 135   BELOW FLOOR   (not required)
+   18 of 29  Hey Sky, rate 215   BELOW FLOOR   (not required)
+    0 of 21  Open Sky, over a long sentence, 14 dB louder than it   (known limit, not required)
+    0 of 21  Open Sky, over a long sentence, 4 dB louder than it   (known limit, not required)
+    0 of 21  Open Sky, over a long sentence, 9 dB louder than it   (known limit, not required)
+   28 of 29  Open Sky, rate 135
+   27 of 29  Open Sky, rate 215
+FALSE TRIGGERS, of the times no phrase was said:
+    8 of 80  not a phrase
+    0 of 80  talk with pauses
+    0 of 250 ordinary short
+    0 of 60  ordinary sentence
+    0 of 24  ordinary talk, about 25 s
+LISTENER:
+  PASS  acts on each phrase, in order: open,close
+  PASS  a phrase said twice in one stretch of sound acts once: open
+  PASS  sound from before listening restarted doesn't act: 
+  PASS  stopping before the recognizer answers, or before the phrase acts, wins; two phrases act in order: stop-first:nothing stop-after-handover:nothing two-in-order:open,close
+  PASS  a recognizer that never answers is given up on, and cancelled: 0.32 0.32 0.32 unfinished 0
+  PASS  at most 3 unfinished at once; says it can't hear; hears again once they end: answered 0 of 10 in 0.51 s, unfinished 3 of at most 3, next refused in 0.000 s, while stuck: cannot-hear, after release: unfinished 0, then: cannot-hear,hears-again,acted
+  PASS  work that never ends stays at 3 and is refused at once: unfinished 3 of at most 3, next refused in 0.000 s
+  PASS  giving up stops Apple's recognizer long before it would finish: whole 3.05 gave-up 0.08 unfinished 0
+  PASS  a microphone that stops is opened again, said at the second look, and unsaid when sound is back: fine reopen reopenAndSay reopen hearsAgain fine reopen fine fine reopen | mic-opened,open,mic-opened,close,mic-opened,mic-opened,cannot-hear,mic-opened,open,hears-again,mic-opened,mic-opened
+  PASS  it can't hear until both the microphone and the recognizers are back; a change on its way when listening stops is dropped: mic-opened,open,cannot-hear,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,open,cannot-hear,mic-opened,mic-opened,mic-opened,hears-again,close,mic-opened,mic-opened,cannot-hear,hears-again,mic-opened,mic-opened
+RUNNER:
+  PASS  the right answer from a program that ends well passes: ('open,close', 0)
+  PASS  the right answer from a program that then fails doesn't pass: ('open,close', 3)
+  PASS  nor does it where only the start of the answer is compared: ('unfinished 3 of at most 3, next refused in 0.000 s', 3)
+  PASS  a program that doesn't end in time is given up on, and doesn't pass: ('', 'no answer in 1 s')
+  PASS  a listening program that answers and then fails is reported: ended with 3
+  PASS  a listening program that stops answering is stopped and reported: ended with -9
+  PASS  a listening program that ends early without failing is reported: ended early
+
+All within the floors.
+
+===== widget =====
+PASS  ordinary figures show
+PASS  impossible figures don't show
+PASS  old and future readings don't show
+PASS  past or distant resets don't show
+PASS  a huge figure doesn't show, or crash
+PASS  an empty answer gives nothing
+PASS  used and left always add up to 100
+PASS  a plain answer is read, as values and as JSON text
+PASS  text isn't taken as a figure
+PASS  a missing figure isn't zero
+PASS  true or false isn't a figure: values
+PASS  true or false isn't a figure: JSON text
+PASS  true isn't a reset time
+PASS  true isn't a length
+PASS  a figure that isn't finite is refused
+PASS  a reset time must be a number
+PASS  a 5-hour limit is never used
+PASS  10080.9 minutes isn't 7 days: values
+PASS  10080.9 minutes isn't 7 days: JSON text
+PASS  a length written as text is refused
+PASS  exactly 10080 minutes is accepted, however it is written
+PASS  the 7-day limit is found in either place
+PASS  two 7-day limits: neither is guessed
+PASS  listed under "codex": accepted
+PASS  listed under "codex", named or not: accepted
+PASS  listed under "codex" but named otherwise: refused
+PASS  a general entry with no name: refused
+PASS  a general entry named null: refused
+PASS  a general entry named "codex": accepted
+PASS  any other name: refused
+PASS  listed only under another name: refused
+PASS  an empty "codex" entry leaves the general one to name itself
+PASS  a provider's spending limit: refused
+PASS  a spending limit in the general entry: refused
+PASS  an empty spending limit is no objection
+PASS  an error that says it isn't signed in is recognized
+PASS  any other error isn't taken for it
+PASS  reads the 7-day limit: plus
+PASS  reads the 7-day limit: pro
+PASS  reads the 7-day limit: names-itself
+PASS  reads the 7-day limit: old
+PASS  gives nothing, promptly, and says why: unnamed
+PASS  gives nothing, promptly, and says why: other-limit
+PASS  gives nothing, promptly, and says why: listed-elsewhere
+PASS  gives nothing, promptly, and says why: short-only
+PASS  gives nothing, promptly, and says why: two-weeks
+PASS  gives nothing, promptly, and says why: bool
+PASS  gives nothing, promptly, and says why: bool-reset
+PASS  gives nothing, promptly, and says why: fraction
+PASS  gives nothing, promptly, and says why: text
+PASS  gives nothing, promptly, and says why: provider
+PASS  gives nothing, promptly, and says why: provider-week
+PASS  gives nothing, promptly, and says why: garbled
+PASS  gives nothing, promptly, and says why: signed-out
+PASS  gives nothing, promptly, and says why: signed-out-data
+PASS  gives nothing, promptly, and says why: error
+PASS  gives nothing, promptly, and says why: ends
+PASS  gives nothing, promptly, and says why: missing
+PASS  gives nothing, promptly, and says why: not-runnable
+PASS  gives up on a silent program
+PASS  finds nothing in an empty home
+PASS  a folder, or a file that can't be run, isn't a Codex
+PASS  takes the newest Node version that has one
+PASS  looks in each usual place, in order
+PASS  looking runs nothing
+PASS  notices when a command, or the file its link leads to, changes
+PASS  a program that isn't the allowed one is ended at once, and told nothing
+PASS  Codex is given the system's folders to look in, and not its own
+PASS  off by default, and nothing is checked or run before the square shows
+PASS  found but never allowed: showing the square runs nothing
+PASS  the file is checked for the menu, and that writes nothing down
+PASS  off: the file is checked once, not each time the interval passes
+PASS  off: it is checked again when the file changes, and still not run
+PASS  the menu switches it on, and the program it allowed is remembered
+PASS  allowed: asks at once, with no restart
+PASS  the program that started is checked against the hash that was allowed
+PASS  then asks again each time the interval passes
+PASS  hidden: the figure is dropped
+PASS  the file is checked before every run
+PASS  hidden: nothing is run
+PASS  shown again: says it is reading, not an old figure
+PASS  shown again: asks at once
+PASS  switched off: the figure goes at once, and that is remembered
+PASS  switched off: the record of what was allowed is left alone
+PASS  switched off: nothing is run
+PASS  switched on again: the same program is allowed and asked again
+PASS  the app starting again: what was allowed still is
+PASS  contents changed, even with the file's dates kept: not run, no figure, and it reads as off
+PASS  it says why, and the menu names the program as it is now
+PASS  however often it looks, nothing is run and the record stays as the person made it
+PASS  the app starting again doesn't run it either
+PASS  allowed again from the menu: the program as it is now is asked
+PASS  another file found in its place: not run
+PASS  a link: the file it leads to is the one named, allowed and run
+PASS  a link that leads elsewhere now: not run
+PASS  it stops passing the check: not run, though it was allowed before
+PASS  it says why, and the menu still names the file
+PASS  and it can't be switched on, nor the record changed
+PASS  the app starting again doesn't run it either, however long the square shows
+PASS  once it passes again, unchanged, what was allowed still stands
+PASS  a file that fails the check is never run, even with a record that allows it
+PASS  a switch left on from before, with nothing allowed: nothing is run, and it reads as off
+PASS  a full path set by hand is the candidate, and switches nothing on
+PASS  nor does setting the switch by hand as well
+PASS  a record that can't be read allows nothing
+PASS  a record of a different program at the same place doesn't allow this one
+PASS  a path set by hand is allowed from the menu like any other
+PASS  with no Codex found there is nothing to switch on, or to allow
+PASS  what started isn't the allowed program: it is ended, told nothing, and no figure shows
+PASS  and it isn't started again, while the record stays as it was
+PASS  a Codex that won't start is tried once
+PASS  and not again, however long the square shows
+PASS  while it still says why
+PASS  it is tried once more when its file's date changes
+PASS  and when it is switched off and on
+PASS  and when the app starts again
+PASS  no Codex: nothing to ask
+PASS  a Codex installed later is found and checked, and not run
+PASS  and asked once it is allowed
+PASS  another Codex in its place clears the old figure, and isn't run
+PASS  allowed, its failed read shows no figure
+PASS  says it is reading while the first answer is awaited
+PASS  hiding the square ends a Codex that is still being asked
+PASS  showing and hiding 5 times: 5 started, and 1 at a time when looked at (most seen: 1)
+PASS  and none is left running
+PASS  the tiny program has a sound signature, by nobody in particular
+PASS  macOS accepts the rule for a signed, notarized program as written
+PASS  by that rule alone, the tiny program fails for its signer and a script for having no signature
+PASS  the real check refuses a script
+PASS  the real check refuses a program signed by nobody in particular
+PASS  the real check refuses a missing file
+PASS  the real check refuses a folder
+PASS  the real check refuses a link to a script
+PASS  the real check refuses a link to that program
+PASS  a link is followed to the file itself
+PASS  with the real check, the model never allows or runs a script
+PASS  with the real check, the model never allows or runs that program
+PASS  and no script here was run by being looked for or checked
+PASS  started with the hash that was allowed, the tiny program passes and is asked (it never answers)
+PASS  started with another hash allowed, it is ended at once
+PASS  a running program is recognized by its hash
+PASS  another hash, other words, or another program isn't taken for it
+PASS  a program whose file was exchanged after it started isn't taken for either
+PASS  nor is a program that has ended
+NOTE  The real check was only seen to refuse. No signed, notarized program can be made offline, and no real Codex was looked for, checked or run.
+PASS  the checker reads quoted text only
+PASS  read the quoted text of 5 source files
+PASS  no text says "shared": Launcher.swift
+PASS  no text says "shared": Listener.swift
+PASS  no text says "shared": Usage.swift
+PASS  no text says "shared": UsageWidget.swift
+PASS  no text says "shared": main.swift
+PASS  no words or comments about a shared or weekly allowance: Usage.swift
+PASS  no words or comments about a shared or weekly allowance: UsageWidget.swift
+PASS  the square, its help, the dot and VoiceOver all use the words checked below
+PASS  the menu has both switches, and the one for Skydive's pause uses the launcher's setting
+PASS  above its switch the menu names the file and its signer, and the switch works only for a program that passed the check
+PASS  the menu names the signer and the team, once each
+PASS  the menu says in a few words why a Codex can't be switched on
+PASS  the caption and the menu items read as intended
+PASS  the help says where the figure comes from, and no more
+PASS  says exactly the right words: figures
+PASS  says exactly the right words: no-codex
+PASS  says exactly the right words: unverified
+PASS  says exactly the right words: unverified-missing
+PASS  says exactly the right words: off
+PASS  says exactly the right words: stale
+PASS  says exactly the right words: wont-start
+PASS  says exactly the right words: wont-start-not-runnable
+PASS  says exactly the right words: not-signed-in
+PASS  says exactly the right words: not-signed-in-data
+PASS  says exactly the right words: error
+PASS  says exactly the right words: no-figure
+PASS  says exactly the right words: no-figure-unnamed
+PASS  says exactly the right words: no-figure-other-limit
+PASS  says exactly the right words: no-figure-provider
+PASS  says exactly the right words: no-figure-fraction
+PASS  says exactly the right words: no-figure-bool
+PASS  says exactly the right words: no-answer
+PASS  says exactly the right words: reading
+PASS  says exactly the right words: changed
+PASS  says exactly the right words: not the allowed program
+PASS  a figure more than 5 minutes old gives way to "No recent reading"
+PASS  every line fits the square without shrinking (widest 105 of 116 points)
+PASS  comes back onto the display
+PASS  uses the nearest display
+PASS  stays where it was put
+PASS  copes with no display
+PASS  drew 32 of 32 pictures
+188 passed, 0 failed, of 188.
+All passed.
+
+===== install =====
+First install
+PASS  the address with a placeholder in it is never fetched
+PASS  one line installs it
+PASS  a first install makes no backup, and asks macOS only to open Sky
+PASS  macOS won't block it as a browser download
+PASS  no personal data in the app
+Update
+PASS  a dry run says what an update would do
+PASS  a dry run changes nothing
+PASS  an update says what it will do before it starts
+PASS  an update replaces Sky
+PASS  the backup is the old copy, byte for byte, and still signed
+PASS  an update resets no permission unless asked
+PASS  the same build again is left alone
+PASS  --reset-permissions says what macOS will forget
+PASS  it resets only Sky, once, after the backup and before opening
+Rollback
+PASS  a rollback dry run changes nothing
+PASS  rollback puts the last copy back, byte for byte
+PASS  rollback first backs up the copy it replaces
+PASS  rollback resets no permission unless asked
+PASS  rollback again undoes it
+PASS  every earlier backup is still there
+Earlier backups
+PASS  there are 4 earlier backups and a file of the owner's to watch
+PASS  an update adds one backup and leaves every earlier one exactly as it was
+PASS  an update says that earlier backups are kept
+PASS  a rollback adds one backup and leaves every earlier one exactly as it was
+What is refused
+PASS  a failed download leaves everything as it was
+PASS  a damaged download is refused
+PASS  a download that isn't Sky is refused
+PASS  a word it doesn't know is refused
+PASS  a damaged backup is never put back
+Where Sky comes from
+PASS  a downloaded Sky isn't replaced by a local build unasked
+PASS  with --switch-source it is
+PASS  a local build that fails is refused
+PASS  a local build never downloads, even when it fails
+PASS  a locally built Sky isn't replaced by a download unasked
+PASS  run as a file in the project, it builds and doesn't download
+A running copy
+PASS  the stand-in is running
+PASS  an update stops the running copy, then opens the new one
+PASS  the copy that was running is backed up
+PASS  a copy that won't quit isn't replaced or opened over
+Remove
+PASS  a remove dry run changes nothing
+PASS  removes it
+PASS  remove clears the login item and settings, and keeps permissions and backups
+PASS  rollback works after Sky is gone
+PASS  remove --reset-permissions has macOS forget Sky
+PASS  remove says so when Sky isn't there
+The file to double-click
+PASS  double-click builds and installs it, with no download
+Left alone
+PASS  another app named Sky is left alone
+PASS  an installer cut short does nothing
+PASS  the real tccutil, open and defaults were never reached
+49 passed, 0 failed
+
+===== sky-open-close =====
+PASS  opens_and_starts
+PASS  opening_again_changes_nothing
+PASS  closing_the_square_leaves_it_running
+PASS  close_sky_by_voice
+PASS  ordinary_speech_opens_nothing
+      opened 0.7 s after the phrase was handed over, including making it
+PASS  open_sky_by_voice
+PASS  ordinary_speech_does_nothing
+PASS  open_sky_twice_changes_nothing
+PASS  turns_voice_on_if_it_is_off
+PASS  close_right_after_open_ends_closed
+PASS  says_so_when_it_will_not_quit
+PASS  quitting_sky_leaves_it_alone
+All passed.
+
+===== sky-pause =====
+PASS  pause_asks_the_first_time
+PASS  nothing_sky_hears_or_sees_is_an_answer
+PASS  pressing_continue_is_the_answer
+PASS  asks_again_every_time
+PASS  quitting_skydive_is_not_an_answer
+PASS  choosing_to_keep_going_answers_the_question_being_asked
+PASS  the_standing_choice_continues_without_asking
+PASS  never_continues_with_nothing_left
+All passed.
+
+===== sky-order =====
+PASS  starts_closed
+PASS  open_close_open_ends_open
+PASS  a_newer_open_stops_an_older_close
+PASS  a_launch_that_arrives_after_close_is_left_open_and_said
+PASS  one_opened_by_hand_while_sky_was_launching_is_left_open
+PASS  what_close_means_is_settled_when_it_is_asked
+PASS  one_opened_by_hand_after_close_is_left_alone
+PASS  a_quit_that_lands_late_cannot_undo_a_newer_open
+      warned 29 s and again 105 s after the request; the quit landed after 126 s
+PASS  one_that_has_not_quit_is_said_to_be_uncertain_for_as_long_as_it_runs
+PASS  a_launch_later_than_sky_watches_for_is_said_too
+All passed.
+
+===== private =====
+Nothing found.
+
+===== unchanged =====
+./simple/start.applescript: OK
+./standin/run_tests.py: OK
+./standin/README.md: OK
+./standin/TandemTest.swift: OK
+./standin/Info.plist: OK
+
+===== the late-quit test with the old 12-second wait put back (a temporary copy, restored afterwards) =====
+exit 1
+AssertionError: not one new Skydive, left alone; events: ['launched', 'asked to quit', 'quit', 'launched', 'asked to quit', 'quit', '']
+
+===== how the rule for Close Sky was chosen (written before the third set's results were opened) =====
+# Frozen before the third set's results were opened
+
+Written 2026-12-26 12:08:04 IST. At this moment third2.json exists (794 clips, recorder exits 0, 0, 0) and has not been read by any script or by me.
+candidates.py: 7e32ce472e118022348ae291859169b3c4c07b6a107bb85536c510b79242fc8f
+third.py (the set's contents): 50437b4a77ff8e0e8ba9b04d666b333a60922d14a71bf15f39bc53d1b62e013d
+third2.json: 8ec3aec4ec44be95059e8ab6d9b40be433b3307009a2a9d886a30c6aef16c211
+
+## Candidates (defined from the tuning set's recorded text only)
+- K0: the rule as it is in widget/Listener.swift.
+- K1 "unhinted close": a close also needs the first recognizer, run again on the same sound WITHOUT the phrases as hints, to write "close sky" (or text starting with it).
+  Why: the hints push the first recognizer toward the phrases; the tuning set's one false close ("Clothes dry") was "close life" without hints. Only for closing, because closing ends a live session, and because without hints a true "Open Sky" is written "open skype" in 13 of about 130 tuning sounds, so the same check would cost opens.
+  Tuning set: Close heard 111 -> 110 of 116 (the one lost is spoken over someone else); false close 1 -> 0 of 160.
+- K2 "open over talk": an open is also accepted when the first recognizer wrote exactly "open sky" and the second wrote either "open sky" followed by more words, or 4+ words containing none of open/sky/skye/skype, and none of and/high/close/the among its first three words.
+  Why: on the tuning set the first recognizer hears "open sky" spoken over another talker in 7 of 8 clips and the present rule refuses because the second wrote a sentence.
+  Tuning set: Open spoken over someone 0 -> 8 of 8; false opens unchanged (4 of 160).
+- K3: K1 and K2 together. C1 and S are older ideas kept for the record only.
+
+## Decision rule, fixed now
+- K1 is adopted if, on the third set, Close heard (all groups without overlap, 58 clips) falls by at most 1 clip, and false closes do not rise in any group.
+- K2 is adopted only if, on the third set, it adds NO false open in any group where no phrase was said (near phrases, talk with pauses, ordinary short, ordinary sentence, ordinary talk), and Open over talk rises. A false open spends the person's allowance, so one new false open in ordinary speech outweighs hearing "Open Sky" over a television.
+- Nothing is retuned on the third set. If a candidate fails its test it is reported and left out.
+- The second set ("fresh") is reported too, but I had seen its false triggers before writing K1, so it is not counted as held out for the close rule.
+
+## Addendum, 12:09:41
+K2 failed its test on the third set (Open over talk 0 of 63, one new false open) and is left out. K1 passed (Close 52 -> 51 of 58, false close 7 -> 3 of 80).
+On the second set K1 lost 5 of 75 Close clips, all one voice. K4 (k4.py, sha f627befe4e6d57a8b8a799335edd8450895707784d5c5488d9bc8cccae0629a5) was then written from that loss alone: the second recognizer writing "close sky" also counts as the second opinion. Its third-set figures are a second use of that set.
