@@ -634,6 +634,46 @@ def voice_goes_off_but_skydive_stays_open_then_open_sky():
     time.sleep(3.5)
 
 
+def square_action(name):
+    return in_square(f'''repeat with j from 1 to count (actions of thing)
+if name of action j of thing starts with "Name:{name}" then
+perform action j of thing
+return "done"
+end if
+end repeat''')
+
+
+def without_accessibility_asking_again_shows_the_reason_again():
+    # "ax=0": this copy of Sky acts as if Accessibility weren't allowed. Skydive
+    # is open with its voice off, so Sky can only say what it needs, and wait.
+    open_app("ax=0")
+    until(shows, "no square")
+    time.sleep(1)
+    before = pressed()
+    say("Open Sky")
+    until(lambda: says("Accessibility"), "didn't say what it needs", 15)
+    # The person closes the square and asks again. Sky is still waiting, so it
+    # starts nothing new, but the square comes back with the reason.
+    assert square_action("Close") == "done", "couldn't close the square"
+    until(lambda: not shows(), "still showing")
+    for phrase in ("Open Sky", RESUME):
+        say(phrase)
+        until(shows, f"asked again with “{phrase}”, and the square stayed away", 12)
+        until(lambda: says("Accessibility"), "the square came back without the reason", 5)
+        assert pressed() == before
+        square_action("Close")
+        until(lambda: not shows(), "still showing")
+    say(ASK) # An everyday sentence shows nothing.
+    time.sleep(5)
+    assert not shows() and pressed() == before
+    # Accessibility is allowed while Sky still waits: it goes on by itself.
+    (BUILD / "options.txt").write_text("")
+    until(lambda: count("press") == before[0] + 1, "didn't turn voice on once allowed", 15)
+    time.sleep(4)
+    assert pressed() == (before[0] + 1, before[1], before[2])
+    close_and_wait()
+
+
 CASES = {
     "pause": [pause_asks_the_first_time, nothing_sky_hears_or_sees_is_an_answer, pressing_continue_is_the_answer,
               asks_again_every_time, quitting_skydive_is_not_an_answer,
@@ -650,7 +690,8 @@ CASES = {
                are_you_there_counts_only_just_after_voice_stopped, at_the_pause_a_resume_is_not_an_answer,
                at_the_pause_a_resume_continues_only_with_the_standing_choice],
     "again": [starts_closed, a_second_open_during_startup_presses_nothing,
-              close_said_again_while_skydive_is_slow_to_quit, voice_goes_off_but_skydive_stays_open_then_open_sky],
+              close_said_again_while_skydive_is_slow_to_quit, voice_goes_off_but_skydive_stays_open_then_open_sky,
+              without_accessibility_asking_again_shows_the_reason_again],
 }.get(
     "".join(sys.argv[1:]), # Or the names of single cases, run in the order given.
     [globals()[name] for name in sys.argv[1:]] if sys.argv[1:] and all(name in globals() for name in sys.argv[1:]) else

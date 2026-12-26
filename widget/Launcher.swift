@@ -74,17 +74,42 @@ final class Launcher {
 
     /// Both take effect the moment they are called, in the order they are called,
     /// and the newest request wins. `done` is told how it went, unless a newer
-    /// request took over. Opening is ignored while the latest request is an open
-    /// that is still under way, so asking again never answers Skydive's pause.
+    /// request took over. While the latest request is an open that is still under
+    /// way, opening starts nothing new, so asking again never answers Skydive's
+    /// pause. It shows again what that open last said: it may be waiting for the
+    /// person, who may have closed the square or not seen it.
     func open(note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
-        if opening == requests { return }
+        if opening == requests { return sayAgain() }
+        let note = keeping(note)
         begin(opens: true, done) { try await self.openSkydive(note) }
+    }
+
+    /// What the latest request last said, and how to show it.
+    private var said: (text: String, show: (String) -> Void)?
+    /// True while an open waits for the person to allow Accessibility.
+    private var waitsForAccess = false
+
+    private func keeping(_ note: @escaping (String) -> Void) -> (String) -> Void {
+        let mine = requests + 1
+        return { text in
+            if self.requests == mine { self.said = (text, note) }
+            note(text)
+        }
+    }
+
+    /// If the person removed Sky from the Accessibility list meanwhile, asking
+    /// macOS again puts it back there, switched off.
+    private func sayAgain() {
+        guard let said else { return }
+        if waitsForAccess { _ = mayPress(asking: true) }
+        said.show(said.text)
     }
 
     /// "Sky, are you there?": gets voice on in the Skydive that is running, as
     /// "Open Sky" would, and does nothing else. It opens nothing. It leaves alone
-    /// a Skydive that Sky asked to quit, so it can't undo "Close Sky". And it adds
-    /// nothing to an open that is under way, so it can't answer Skydive's pause.
+    /// a Skydive that Sky asked to quit, so it can't undo "Close Sky". And to an
+    /// open that is under way it adds nothing, so it can't answer Skydive's pause:
+    /// like "Open Sky" said again, it only shows again what that open last said.
     /// `ifJustStopped` is for "Are you there?" without Sky's name: an everyday
     /// sentence, which counts only just after voice was seen to stop.
     func resume(ifJustStopped: Bool, note: @escaping (String) -> Void, done: @escaping (Result) -> Void) {
@@ -92,9 +117,14 @@ final class Launcher {
             if !ifJustStopped && work == nil { tell(Self.isClosed) }
             return
         }
-        guard opening != requests, !(wantsClosed && work != nil), quitAsked?.process != running.processIdentifier,
+        if opening == requests { return ifJustStopped ? () : sayAgain() }
+        guard !(wantsClosed && work != nil), quitAsked?.process != running.processIdentifier,
               !ifJustStopped || stop.isRecent(at: .now) else { return }
-        begin(opens: true, done) { try await self.bringUp(note, mayOpen: false) }
+        let note = keeping(note)
+        begin(opens: true, done) {
+            try self.checkMac()
+            try await self.bringUp(note, mayOpen: false)
+        }
     }
 
     /// Called every 2 seconds. Only Apple's list of programs that use sound is
@@ -120,6 +150,7 @@ final class Launcher {
         let before = work
         before?.cancel()
         requests += 1
+        said = nil
         let mine = requests
         opening = opens ? mine : nil
         wantsClosed = !opens
@@ -137,6 +168,7 @@ final class Launcher {
             guard requests == mine else { return } // A newer request speaks for itself.
             opening = nil
             work = nil
+            said = nil
             if let result { done(result) }
         }
     }
@@ -158,7 +190,7 @@ final class Launcher {
     /// when its time is up, nobody can know whether it will go, or when: an app
     /// may act on a request to quit at any later time. So Sky turns its voice
     /// on and says that it may still close, for as long as that same Skydive runs.
-    private func openSkydive(_ note: (String) -> Void) async throws {
+    private func openSkydive(_ note: @escaping (String) -> Void) async throws {
         try checkMac()
         let quit = quitAsked.flatMap { skydive.running?.processIdentifier == $0.process ? $0 : nil }
         if let quit {
@@ -178,7 +210,7 @@ final class Launcher {
     }
 
     /// Opens Skydive if it isn't running and may be opened, and gets its voice on.
-    private func bringUp(_ note: (String) -> Void, mayOpen: Bool = true) async throws {
+    private func bringUp(_ note: @escaping (String) -> Void, mayOpen: Bool = true) async throws {
         var opened = false
         if skydive.running == nil {
             guard mayOpen else { return } // It quit meanwhile, and only "Open Sky" opens it.
@@ -199,11 +231,13 @@ final class Launcher {
 
         // Voice takes a few seconds to connect by itself.
         var state = try await settle(opened ? 12 : 1)
-        if state == .off && !AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) {
+        if state == .off && !mayPress(asking: true) {
             note("Skydive is open, but its voice is off or paused. Allow Sky under Accessibility, so it can turn it on.")
-            _ = try await wait(300, until: { AXIsProcessTrusted() || self.voiceIsOn || self.skydive.running == nil })
+            waitsForAccess = true
+            defer { waitsForAccess = false }
+            _ = try await wait(300, until: { self.mayPress() || self.voiceIsOn || self.skydive.running == nil })
             if skydive.running == nil { return } // Quit meanwhile. The next "Open Sky" starts afresh.
-            guard AXIsProcessTrusted() || voiceIsOn else { throw Problem(message: "Voice is off. Turn it on in Skydive.") }
+            guard mayPress() || voiceIsOn else { throw Problem(message: "Voice is off. Turn it on in Skydive.") }
             state = try await settle(1)
         }
         if case .paused(let pause) = state {
@@ -362,9 +396,18 @@ final class Launcher {
         return true
     }
 
+    /// Whether macOS lets Sky read and press Skydive's menu, which is Accessibility.
+    /// `asking` has macOS show its request if not.
+    private func mayPress(asking: Bool = false) -> Bool {
+        #if TESTING // "ax=0" in options.txt: as if it weren't allowed. macOS is never asked.
+        if testOption("ax") == 0 { return false }
+        #endif
+        return asking ? AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) : AXIsProcessTrusted()
+    }
+
     /// The menu if Sky may read it, or else whether Skydive is using a microphone.
     private var voiceIsOn: Bool {
-        if AXIsProcessTrusted() {
+        if mayPress() {
             if menuItem("Stop Voice") != nil { return true }
             if menuItem("Start Voice") != nil { return false }
         }
@@ -399,7 +442,7 @@ final class Launcher {
 
     /// Looks in Skydive's windows for one short text. Nothing read there is kept.
     private func pause() -> Pause? {
-        guard AXIsProcessTrusted(), pauseButton() != nil else { return nil }
+        guard mayPress(), pauseButton() != nil else { return nil }
         for text in elements(kAXStaticTextRole).flatMap(names) where text.hasPrefix("Paused") {
             if let found = text.firstMatch(of: #/(\d+)% of (weekly|5-hour) limit left/#) {
                 return Pause(limit: String(found.2), left: Int(found.1) ?? 0)
