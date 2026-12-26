@@ -41,7 +41,7 @@ if [ "$name" = Sky ]; then
   set_text CFBundleName Sky
   set_text CFBundleExecutable Sky
   set_text HeySkyChatApp com.openai.codex
-  set_text NSMicrophoneUsageDescription "Sky listens for “Open Sky” and “Close Sky”. Sound is handled on this Mac and never saved or sent."
+  set_text NSMicrophoneUsageDescription "Sky listens for a few phrases, such as “Open Sky” and “Close Sky”. Sound is handled on this Mac and never saved or sent."
 fi
 # SKY_FLAGS is for the tests, which use a pretend microphone.
 swiftc -O -target "$(uname -m)-apple-macos26.0" -file-prefix-map "$PWD=." ${SKY_FLAGS:-} \
